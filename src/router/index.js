@@ -7,6 +7,7 @@ const Birthday = () => import('@/views/Birthday/index.vue')
 const FitnessDiscipline = () => import('@/views/FitnessDiscipline/index.vue')
 const LujxPlan = () => import('@/views/LujxPlan/index.vue')
 const ReturnCalculator = () => import('@/views/ReturnCalculator/index.vue')
+const HousingCompare = () => import('@/views/HousingCompare/index.vue')
 
 const routes = [
 	{
@@ -33,6 +34,11 @@ const routes = [
 		path: '/return',
 		name: 'ReturnCalculator',
 		component: ReturnCalculator
+	},
+	{
+		path: '/housing',
+		name: 'HousingCompare',
+		component: HousingCompare
 	},
 	{
 		path: '/:pathMatch(.*)*',

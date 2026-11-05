@@ -5,7 +5,8 @@ export const ROUTE_TITLES = {
 	Birthday: '生日快乐',
 	FitnessDiscipline: '笑笑的存钱罐',
 	LujxPlan: 'LUJX 训练计划',
-	ReturnCalculator: '复利收益计算器'
+	ReturnCalculator: '复利收益计算器',
+	HousingCompare: '租房买房比较器'
 }
 
 export const FITNESS_TAB_TITLES = {

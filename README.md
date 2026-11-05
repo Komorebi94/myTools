@@ -9,6 +9,7 @@ Vue 3 + Vite 实现的跨年倒计时与生日祝福页面，支持烟花、弹�
 | 健身存钱罐    | https://komorebi94.github.io/myTools/fitness  |
 | LUJX 训练计划 | https://komorebi94.github.io/myTools/lujx     |
 | 复利收益计算  | https://komorebi94.github.io/myTools/return   |
+| 租房买房比较  | https://komorebi94.github.io/myTools/housing  |
 
 ## 快速开始
 
@@ -24,6 +25,7 @@ npm run dev
 - 健身存钱罐：http://localhost:5173/fitness
 - LUJX 训练：http://localhost:5173/lujx
 - 复利收益：http://localhost:5173/return
+- 租房买房比较：http://localhost:5173/housing
 
 生产构建与本地预览：
 
@@ -168,6 +170,12 @@ npm run preview
 
 按年复利估算终值：终值 = 初始资金 × (1 + 年收益率)^年数。输入单位为万、%、年；年收益率范围 -50%～50%；结果保留 1 位小数。不含追加投入与税费。
 
+### 租房买房比较 `/housing`
+
+用同一笔存款比较租房和买房的期末净资产，并反解房价跌到哪里两边打平。输入保存在本机 `localStorage`，不会上传。
+
+默认示例：300 万、月租 6500、首付三成、贷款 3.5%、理财年化 2%、房价不涨不跌、住 10 年。点「恢复示例」可回到这组数字。
+
 环境变量见 [.env.example](.env.example)（`VITE_DEFAULT_TARGET`、`VITE_BASE`）。
 
 生日页背景音乐来自 [Mixkit](https://mixkit.co/) 免版税曲库（`public/audio/happy-birthday.mp3`），可替换为自有音频文件。
@@ -188,7 +196,8 @@ src/
     ├── Birthday/
     ├── FitnessDiscipline/
     ├── LujxPlan/
-    └── ReturnCalculator/
+    ├── ReturnCalculator/
+    └── HousingCompare/
 ```
 
 ## 多端适配
