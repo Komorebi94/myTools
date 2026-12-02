@@ -66,16 +66,19 @@
 					<details class="decision-method">
 						<summary>这两种方案怎么算？</summary>
 						<p>
-							现在卖房，用成交价扣除卖房费用、剩余贷款和提前结清费用。搬家费和租房押金从可用资金中扣除，到期退回押金。如果卖房需要补款，测算假设你能用自有资金补足。
+							现在卖房按今天能成交的价格结算，扣除卖方承担的交易费用、剩余本金和提前结清费。租住方案再支付搬家费、租房佣金和押金，押金在比较期末退回。
 						</p>
 						<p>
-							继续自住，每月底支付月供与持有成本，到期卖房后扣除当时的卖房费用和剩余贷款。两种方案的可用资金及每月支出都按同一理财收益率折算到期末。
+							继续自住，每月底支付房贷和持有成本，到期卖房时按该次成交价、费用和贷款余额结算。两边现金流以相同的理财收益率折算到期末；另可填写家庭预算，查看交易和还款期间的现金缺口。
 						</p>
 						<p>
 							购房记录用买入总价减去首付和累计已还本金，得出今天还欠银行的本金。已付利息只计入历史还款。下期月供按这笔余额、剩余期数、当前利率和还款方式估算。
 						</p>
 						<p>
 							打平售价是两种方案期末净资产相等时的成交价。比较从今天开始，过去付过的首付、本金与利息只在购房记录中汇总。
+						</p>
+						<p>
+							两种住法按相同居住需求比较。租金可参考同地段、相近面积和装修的实际报价。已知的维修、续租、通勤差额及税收优惠可按发生月份添加。成交时间、未来政策与居住稳定性仍需结合实际情况判断。
 						</p>
 					</details>
 				</div>
@@ -104,7 +107,11 @@
 <script setup>
 	import { ref, computed, nextTick, watch } from 'vue'
 	import { usePageBodyClass } from '@/composables/usePageBodyClass'
-	import { compareDecision, defaultDecisionForm } from '@/utils/housingDecision'
+	import {
+		compareDecision,
+		defaultDecisionForm,
+		upgradeDecisionForm
+	} from '@/utils/housingDecision'
 	import HousingIcon from '../HousingCompare/components/HousingIcon.vue'
 	import DecisionInputs from './DecisionInputs.vue'
 	import DecisionResults from './DecisionResults.vue'
@@ -132,16 +139,7 @@
 	function loadScenario() {
 		try {
 			const saved = JSON.parse(localStorage.getItem(storageKey))
-			// 初版只记录银行剩余本金，旧账单继续以这笔余额测算。
-			if (saved && typeof saved === 'object' && !Object.hasOwn(saved, 'loanInputMode')) {
-				Object.assign(saved, {
-					loanInputMode: 'balance',
-					downPaymentWan: 0,
-					repaidPrincipalWan: 0,
-					paidInterestWan: null
-				})
-			}
-			if (saved && compareDecision(saved).ok) return saved
+			return upgradeDecisionForm(saved) ?? defaultDecisionForm()
 		} catch {
 			// 损坏的数据或不可用的存储使用示例参数。
 		}

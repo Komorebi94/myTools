@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync } from 'fs'
+import { copyFileSync, existsSync, mkdirSync } from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -13,4 +13,10 @@ if (!existsSync(indexPath)) {
 }
 
 copyFileSync(indexPath, notFoundPath)
+// 给可直接分享的两条住房路由生成静态入口，Pages 冷启动时也能返回 200。
+for (const route of ['housing', 'housing/sell-or-hold']) {
+	const routeDirectory = path.join(distDir, route)
+	mkdirSync(routeDirectory, { recursive: true })
+	copyFileSync(indexPath, path.join(routeDirectory, 'index.html'))
+}
 console.log('copy-404: 已生成 dist/404.html（GitHub Pages SPA 回退）')

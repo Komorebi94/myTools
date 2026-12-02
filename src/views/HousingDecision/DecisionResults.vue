@@ -70,6 +70,13 @@
 			</dl>
 			<p class="compare-note">
 				<template v-if="data.principal === 0">当前房贷余额为零。</template>
+				<template
+					v-else-if="
+						form.secondPrincipalWan > 0 || form.rateChangeMonth || form.prepayMonth
+					"
+				>
+					此处为下期正常本息，各期按贷款计划计算。
+				</template>
 				<template v-else-if="form.repaymentType === 'equal-payment'"
 					>等额本息，利率不变时各期月供相同。</template
 				>
@@ -77,8 +84,13 @@
 					>等额本金，月供每期递减约
 					{{ formatNumber(data.monthlyMortgageDecrease, 2) }} 元。</template
 				>
-				物业等持有成本另计，每月 {{ formatNumber(form.ownerMonthly, 2) }} 元。
+				<template v-if="data.nextExtraPrincipal > 0">
+					下期另有提前还本 {{ formatMoney(data.nextExtraPrincipal) }}，手续费
+					{{ formatMoney(data.nextPrepaymentFee) }}。
+				</template>
+				首月物业等持有成本另计 {{ formatNumber(form.ownerMonthly, 2) }} 元。
 			</p>
+			<DecisionLoanSchedule v-if="data.principal > 0" :plan="data.mortgagePlan" />
 		</section>
 
 		<section class="result-card" aria-labelledby="decision-scenario-heading">
@@ -171,12 +183,12 @@
 				</thead>
 				<tbody>
 					<tr>
-						<th scope="row">首月日常支出</th>
+						<th scope="row">首月房贷与持有成本／租金</th>
 						<td>{{ formatNumber(data.holdMonthly, 2) }} 元</td>
 						<td>{{ formatNumber(data.rentMonthly, 2) }} 元</td>
 					</tr>
 					<tr>
-						<th scope="row">{{ form.years }} 年累计支出</th>
+						<th scope="row">{{ form.years }} 年累计净支出</th>
 						<td>{{ formatMoney(data.analysis.holdOutlay) }}</td>
 						<td>{{ formatMoney(data.analysis.rentOutlay) }}</td>
 					</tr>
@@ -209,6 +221,14 @@
 							<dt>物业等持有成本</dt>
 							<dd>{{ formatMoney(data.analysis.ownerCostPaid) }}</dd>
 						</div>
+						<div v-if="data.analysis.prepaymentFees">
+							<dt>期间提前还本手续费</dt>
+							<dd>{{ formatMoney(data.analysis.prepaymentFees) }}</dd>
+						</div>
+						<div v-if="data.analysis.holdExtraNet">
+							<dt>其他收支净支出</dt>
+							<dd>{{ formatMoney(data.analysis.holdExtraNet) }}</dd>
+						</div>
 					</dl>
 				</div>
 				<div>
@@ -219,8 +239,16 @@
 							<dd>{{ formatMoney(data.rentPaid) }}</dd>
 						</div>
 						<div>
-							<dt>搬家及中介费</dt>
+							<dt>搬家及其他一次性费用</dt>
 							<dd>{{ formatMoney(form.moveCost) }}</dd>
+						</div>
+						<div>
+							<dt>租房中介费</dt>
+							<dd>{{ formatMoney(form.rentBrokerFee) }}</dd>
+						</div>
+						<div v-if="data.analysis.sellExtraNet">
+							<dt>其他收支净支出</dt>
+							<dd>{{ formatMoney(data.analysis.sellExtraNet) }}</dd>
 						</div>
 						<div>
 							<dt>暂付押金（期末退回）</dt>
@@ -254,7 +282,7 @@
 						<td>{{ formatMoney(data.sellNowCash) }}<small>现在卖出</small></td>
 					</tr>
 					<tr>
-						<th scope="row">扣除累计支出</th>
+						<th scope="row">扣除累计净支出</th>
 						<td>{{ formatMoney(-data.analysis.holdOutlay) }}</td>
 						<td>{{ formatMoney(-data.analysis.rentOutlay) }}</td>
 					</tr>
@@ -275,37 +303,82 @@
 				{{ form.investmentPercent }}%
 				折算，余额为负时计入资金占用影响。两边相同的工资收入与原有存款已从比较中抵消。
 			</p>
-			<p v-if="largestDifference" class="analysis-insight">{{ largestDifference }}</p>
+			<h3 class="analysis-heading">两种方案的差额来自哪里</h3>
+			<p class="compare-note">
+				正数表示持有占优，负数表示转租占优。已还本金同时减少现金和贷款余额，在此抵消。
+			</p>
+			<dl class="ledger-lines gain-factors">
+				<div v-for="factor in data.analysis.gainFactors" :key="factor.label">
+					<dt>{{ factor.label }}</dt>
+					<dd>{{ formatSignedMoney(factor.amount) }}</dd>
+				</div>
+				<div class="ledger-total">
+					<dt>持有相对转租的合计差额</dt>
+					<dd>{{ formatSignedMoney(data.advantage) }}</dd>
+				</div>
+			</dl>
+		</section>
+
+		<section
+			v-if="data.liquidity"
+			class="result-card"
+			aria-labelledby="decision-liquidity-heading"
+		>
+			<h2 id="decision-liquidity-heading">
+				<HousingIcon name="wallet" :size="21" />家庭现金周转
+			</h2>
+			<dl class="ledger-lines">
+				<div v-for="account in cashAccounts" :key="account.label">
+					<dt>{{ account.label }}</dt>
+					<dd v-if="account.result.firstShortMonth === null">
+						最低可用 {{ formatMoney(account.result.lowest) }}
+					</dd>
+					<dd v-else>
+						{{
+							account.result.firstShortMonth === 0
+								? '今天'
+								: '第 ' + account.result.firstShortMonth + ' 个月'
+						}}首次不足<br />
+						最多需补 {{ formatMoney(-account.result.lowest) }}
+					</dd>
+				</div>
+			</dl>
+			<p class="compare-note">
+				按今天可用资金和每月实际结余核对，计入成交、押金和额外收支。最低余额取期末卖房、退押金之前；现金按面值计算。
+			</p>
 		</section>
 
 		<details class="result-card sale-breakdown">
 			<summary>
 				<HousingIcon name="list" :size="18" />
-				现在卖房的结算明细
+				现在与期末卖房的结算明细
 				<HousingIcon name="chevron-down" :size="16" class="breakdown-chevron" />
 			</summary>
-			<dl class="ledger-lines">
-				<div>
-					<dt>当前预计成交价</dt>
-					<dd>{{ formatMoney(data.currentPrice) }}</dd>
-				</div>
-				<div>
-					<dt>扣除当前剩余本金</dt>
-					<dd>{{ formatMoney(-data.principal) }}</dd>
-				</div>
-				<div>
-					<dt>扣除卖房交易费</dt>
-					<dd>{{ formatMoney(-data.sellNowFee) }}</dd>
-				</div>
-				<div>
-					<dt>扣除提前结清费</dt>
-					<dd>{{ formatMoney(-data.settlementFee) }}</dd>
-				</div>
-				<div class="ledger-total">
-					<dt>{{ data.sellNowCash < 0 ? '需要另行补足' : '卖房净到手' }}</dt>
-					<dd>{{ formatMoney(Math.abs(data.sellNowCash)) }}</dd>
-				</div>
-			</dl>
+			<table class="settlement-table">
+				<caption class="sr-only">
+					卖方在两个成交时点的扣款明细，单位为人民币
+				</caption>
+				<thead>
+					<tr>
+						<th scope="col">结算项目</th>
+						<th scope="col">现在卖</th>
+						<th scope="col">{{ form.years }} 年后卖</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr v-for="line in saleLines" :key="line.label">
+						<th scope="row">{{ line.label }}</th>
+						<td>{{ formatMoney(line.now) }}</td>
+						<td>{{ formatMoney(line.later) }}</td>
+					</tr>
+					<tr class="total-row">
+						<th scope="row">净到手</th>
+						<td>{{ formatMoney(data.sellNowCash) }}</td>
+						<td>{{ formatMoney(data.analysis.holdSaleProceeds) }}</td>
+					</tr>
+				</tbody>
+			</table>
+			<p class="compare-note">两列分别在各自成交时点结算。净到手为负时需要自筹补款。</p>
 		</details>
 
 		<section
@@ -394,6 +467,7 @@
 	} from '@/utils/housingFormat'
 	import HousingIcon from '../HousingCompare/components/HousingIcon.vue'
 	import DecisionPriceScenarios from './DecisionPriceScenarios.vue'
+	import DecisionLoanSchedule from './DecisionLoanSchedule.vue'
 
 	const props = defineProps({
 		form: { type: Object, required: true },
@@ -421,28 +495,30 @@
 		if (Math.abs(gap) < 1) return '预期售价与打平价相差不到 1 元。'
 		return `在当前情景下，期末售价比打平价${gap > 0 ? '高' : '低'} ${formatMoney(Math.abs(gap))}。`
 	})
-	const largestDifference = computed(() => {
-		const { analysis, sellNowCash } = props.data
-		const differences = [
+	const cashAccounts = computed(() => [
+		{ label: '持有自住', result: props.data.liquidity.hold },
+		{ label: '卖房转租', result: props.data.liquidity.sell }
+	])
+	const saleLines = computed(() => {
+		const { saleNowCosts: now, saleLaterCosts: later } = props.data
+		const costs =
+			props.form.saleFeeMode === 'itemized'
+				? [
+						{ label: '卖方中介费', now: -now.broker, later: -later.broker },
+						{ label: '卖方税费', now: -now.tax, later: -later.tax },
+						{ label: '其他固定费用', now: -now.fixed, later: -later.fixed }
+					]
+				: [{ label: '卖方总费用（含中介、税费）', now: -now.total, later: -later.total }]
+		return [
+			{ label: '预计成交价', now: props.data.currentPrice, later: props.data.futurePrice },
+			...costs,
+			{ label: '贷款剩余本金', now: -props.data.principal, later: -props.data.remainingLoan },
 			{
-				item: '卖房净回款',
-				contribution: analysis.holdSaleProceeds - sellNowCash
-			},
-			{
-				item: '累计居住支出',
-				contribution: analysis.rentOutlay - analysis.holdOutlay
-			},
-			{
-				item: '资金收益及占用成本',
-				contribution: analysis.holdInvestmentEffect - analysis.sellInvestmentEffect
+				label: '提前结清费',
+				now: -props.data.settlementFee,
+				later: -props.data.laterSettlementFee
 			}
 		]
-		const largest = differences.reduce((greatest, next) =>
-			Math.abs(next.contribution) > Math.abs(greatest.contribution) ? next : greatest
-		)
-		if (Math.abs(largest.contribution) < 1) return ''
-		const leader = largest.contribution > 0 ? '持有自住' : '卖房转租'
-		return `对净资产差额影响最大的是${largest.item}，这一项使${leader}相对多出 ${formatMoney(Math.abs(largest.contribution))}。`
 	})
 
 	function signedPercent(percent) {
@@ -907,15 +983,6 @@
 	.analysis-accounts .ledger-lines .component-row {
 		padding-left: 10px;
 		font-size: 12px;
-	}
-	.analysis-insight {
-		padding: 10px 13px;
-		margin-top: 14px;
-		border-radius: 8px;
-		background: #f0f5ed;
-		color: #244d38;
-		font-size: 14px;
-		line-height: 1.6;
 	}
 	.settlement-table small {
 		display: block;

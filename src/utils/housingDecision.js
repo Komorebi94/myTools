@@ -1,8 +1,23 @@
-import { mortgageSplit } from './housingCompare'
+import {
+	costDefaults,
+	saleCosts,
+	saleTerms,
+	scheduleDecisionEvents,
+	validateDecisionCosts
+} from './decisionCosts'
+import {
+	createDecisionMortgagePlan,
+	mortgageOptionDefaults,
+	validateMortgageOptions
+} from './decisionMortgage'
+import { createLiquidityTracker, liquidityDefaults, validateLiquidity } from './decisionLiquidity'
 import { wanToYuan } from './housingFormat'
 
 export function defaultDecisionForm() {
 	return {
+		...costDefaults(),
+		...mortgageOptionDefaults(),
+		...liquidityDefaults(),
 		currentPriceWan: 75,
 		loanInputMode: 'balance',
 		principalWan: 60,
@@ -25,6 +40,25 @@ export function defaultDecisionForm() {
 		years: 7,
 		futureChangePercent: 0
 	}
+}
+
+export function upgradeDecisionForm(saved) {
+	if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return null
+	const legacyLoan = {
+		loanInputMode: 'balance',
+		downPaymentWan: 0,
+		repaidPrincipalWan: 0,
+		paidInterestWan: null
+	}
+	const predatesHistory = Object.keys(legacyLoan).every((key) => !Object.hasOwn(saved, key))
+	const form = {
+		...costDefaults(),
+		...mortgageOptionDefaults(),
+		...liquidityDefaults(),
+		...(predatesHistory ? legacyLoan : {}),
+		...saved
+	}
+	return compareDecision(form).ok ? form : null
 }
 
 function validWan(value) {
@@ -70,6 +104,8 @@ function resolveLoan(form) {
 	const repaidPrincipal = wanToYuan(form.repaidPrincipalWan)
 	if (repaidPrincipal > originalLoan) return { errors: ['累计已还本金不能超过最初贷款本金'] }
 	const paidInterest = form.paidInterestWan === null ? null : wanToYuan(form.paidInterestWan)
+	if (originalLoan === 0 && paidInterest > 0)
+		return { errors: ['买房时没有贷款，累计已还利息应为 0 或留空'] }
 	const paidToBank = paidInterest === null ? null : repaidPrincipal + paidInterest
 	const paidCash = paidToBank === null ? null : downPayment + paidToBank
 	return {
@@ -105,20 +141,19 @@ function validateForm(form, principal) {
 	}
 
 	number(form.currentPriceWan, 0.0001, 10_000_000, '当前房价须在 1 元到 1000 亿元之间')
-	if (principal > 0) {
+	const mainPrincipal = principal - wanToYuan(form.secondPrincipalWan)
+	if (mainPrincipal > 0) {
 		integer(form.loanMonths, 1, 480, '剩余贷款期限须为 1 到 480 个月的整数')
 		number(form.mortgagePercent, 0, 20, '贷款年利率须在 0% 到 20% 之间')
-		number(form.settlementFee, 0, 100_000_000, '提前结清费用须在 0 到 1 亿元之间')
-	} else if (
-		![form.loanMonths, form.mortgagePercent, form.settlementFee].every(Number.isFinite)
-	) {
-		errors.push('贷款期限、利率和提前结清费用须为数字')
+	} else if (![form.loanMonths, form.mortgagePercent].every(Number.isFinite)) {
+		errors.push('贷款期限和年利率须为数字')
 	}
+	if (principal > 0)
+		number(form.settlementFee, 0, 100_000_000, '提前结清费用须在 0 到 1 亿元之间')
+	else if (!Number.isFinite(form.settlementFee)) errors.push('提前结清费用须为数字')
 	if (form.repaymentType !== 'equal-payment' && form.repaymentType !== 'equal-principal') {
 		errors.push('请选择等额本息或等额本金')
 	}
-	number(form.saleCostPercent, 0, 30, '现在卖出的交易费率须在 0% 到 30% 之间')
-	number(form.laterSaleCostPercent, 0, 30, '期末卖出的交易费率须在 0% 到 30% 之间')
 	number(form.ownerMonthly, 0, 1_000_000, '每月持有成本须在 0 到 100 万元之间')
 	number(form.monthlyRent, 0, 10_000_000, '月租金须在 0 到 1000 万元之间')
 	integer(form.depositMonths, 0, 12, '押金须为 0 到 12 个月的整数')
@@ -127,6 +162,13 @@ function validateForm(form, principal) {
 	number(form.investmentPercent, -20, 30, '投资年化收益率须在 -20% 到 30% 之间')
 	integer(form.years, 1, 40, '比较年数须为 1 到 40 的整数')
 	number(form.futureChangePercent, -100, 100, '期末房价累计涨跌须在 -100% 到 100% 之间')
+	const mortgageShapeOk = Object.entries(mortgageOptionDefaults()).every(([key, initial]) =>
+		typeof initial === 'number' ? Number.isFinite(form[key]) : typeof form[key] === 'string'
+	)
+	if (!mortgageShapeOk) errors.push('贷款变更或组合贷参数格式不正确')
+	if (!errors.length && Number.isFinite(principal))
+		errors.push(...validateMortgageOptions(form, principal))
+	errors.push(...validateDecisionCosts(form, principal), ...validateLiquidity(form))
 	return errors
 }
 
@@ -137,72 +179,110 @@ export function compareDecision(form) {
 
 	const currentPrice = wanToYuan(form.currentPriceWan)
 	const principal = loan.principal
-	const sellNowFee = currentPrice * (form.saleCostPercent / 100)
+	const nowTerms = saleTerms(form, 'now')
+	const laterTerms = saleTerms(form, 'later')
+	const saleNowCosts = saleCosts(currentPrice, nowTerms)
+	const sellNowFee = saleNowCosts.total
 	const settlementFee = principal > 0 ? form.settlementFee : 0
 	const sellNowCash = currentPrice - sellNowFee - principal - settlementFee
 	const deposit = form.monthlyRent * form.depositMonths
+	const rentStartupCosts = form.moveCost + form.rentBrokerFee
 	const monthlyFactor = (1 + form.investmentPercent / 100) ** (1 / 12)
+	const months = form.years * 12
+	const flows = scheduleDecisionEvents(form.events, months)
+	const mortgagePlan = createDecisionMortgagePlan(form, principal)
 
 	// 两边的共同存款和收入抵消；账户为负时按同一收益率计资金占用成本。
-	let holdBalance = 0
-	let sellBalance = sellNowCash - deposit - form.moveCost
-	let remainingLoan = principal
-	let nextMortgage = { payment: 0, principal: 0, interest: 0 }
-	let monthlyMortgageDecrease = 0
+	let holdExtraNet = flows.hold[0]
+	let sellExtraNet = flows.sell[0]
+	let holdBalance = -holdExtraNet
+	let sellBalance = sellNowCash - deposit - rentStartupCosts - sellExtraNet
+	const liquidity = createLiquidityTracker(form, {
+		holdInitial: holdBalance,
+		sellInitial: sellBalance
+	})
 	let mortgagePaid = 0
 	let interestPaid = 0
 	let rentPaid = 0
-
-	for (let month = 1; month <= form.years * 12; month++) {
-		const rent =
-			form.monthlyRent * (1 + form.rentGrowthPercent / 100) ** Math.floor((month - 1) / 12)
-		let monthlyOutlay = form.ownerMonthly
-		if (principal > 0 && month <= form.loanMonths) {
-			const split = mortgageSplit(
-				principal,
-				form.mortgagePercent / 100,
-				form.loanMonths,
-				month,
-				form.repaymentType
-			)
-			monthlyOutlay += split.payment
-			if (month === 1) {
-				nextMortgage = {
-					payment: split.payment,
-					principal: split.principal,
-					interest: split.interest
-				}
-			} else if (month === 2 && form.repaymentType === 'equal-principal') {
-				monthlyMortgageDecrease = nextMortgage.payment - split.payment
-			}
-			mortgagePaid += split.payment
-			interestPaid += split.interest
-			remainingLoan = split.remaining
-		}
-		holdBalance = holdBalance * monthlyFactor - monthlyOutlay
-		sellBalance = sellBalance * monthlyFactor - rent
+	let ownerCostPaid = 0
+	let prepaymentFees = 0
+	for (let month = 1; month <= months; month++) {
+		const yearIndex = Math.floor((month - 1) / 12)
+		const rent = form.monthlyRent * (1 + form.rentGrowthPercent / 100) ** yearIndex
+		const ownerCost = form.ownerMonthly * (1 + form.ownerGrowthPercent / 100) ** yearIndex
+		const mortgage = mortgagePlan[month - 1]
+		const holdExpense =
+			ownerCost + (mortgage?.payment ?? 0) + (mortgage?.fee ?? 0) + flows.hold[month]
+		const sellExpense = rent + flows.sell[month]
+		mortgagePaid += mortgage?.payment ?? 0
+		interestPaid += mortgage?.interest ?? 0
+		prepaymentFees += mortgage?.fee ?? 0
+		ownerCostPaid += ownerCost
 		rentPaid += rent
+		holdExtraNet += flows.hold[month]
+		sellExtraNet += flows.sell[month]
+		holdBalance = holdBalance * monthlyFactor - holdExpense
+		sellBalance = sellBalance * monthlyFactor - sellExpense
+		liquidity?.advance(month, holdExpense, sellExpense)
 	}
 
-	const laterSaleRate = form.laterSaleCostPercent / 100
+	const remainingLoan = mortgagePlan[months - 1]?.remaining ?? 0
+	const laterSettlementFee = remainingLoan > 0 ? form.laterSettlementFee : 0
 	const sellWealth = sellBalance + deposit
-	const holdWealthAtZero = holdBalance - remainingLoan
+	const holdWealthAtZero = holdBalance - remainingLoan - laterSettlementFee - laterTerms.fixed
 	const futurePrice = currentPrice * (1 + form.futureChangePercent / 100)
-	const laterSaleFee = futurePrice * laterSaleRate
-	const holdSaleProceeds = futurePrice - laterSaleFee - remainingLoan
+	const saleLaterCosts = saleCosts(futurePrice, laterTerms)
+	const laterSaleFee = saleLaterCosts.total
+	const holdSaleProceeds = futurePrice - laterSaleFee - remainingLoan - laterSettlementFee
 	const holdWealth = holdBalance + holdSaleProceeds
-	const breakEvenPrice = Math.max(0, (sellWealth - holdWealthAtZero) / (1 - laterSaleRate))
-	const ownerCostPaid = form.ownerMonthly * form.years * 12
-	const holdOutlay = mortgagePaid + ownerCostPaid
-	const rentOutlay = rentPaid + form.moveCost
+	const breakEvenPrice = Math.max(0, (sellWealth - holdWealthAtZero) / (1 - laterTerms.rate))
+	const holdOutlay = mortgagePaid + prepaymentFees + ownerCostPaid + holdExtraNet
+	const rentOutlay = rentPaid + rentStartupCosts + sellExtraNet
+	const holdInvestmentEffect = holdBalance + holdOutlay
+	const sellInvestmentEffect = sellWealth - sellNowCash + rentOutlay
+	const gainFactors = [
+		{ label: '房价涨跌', amount: futurePrice - currentPrice },
+		{
+			label: '卖房及结清费用差',
+			amount: sellNowFee + settlementFee - laterSaleFee - laterSettlementFee
+		},
+		{ label: '省下的租金及租住一次性费用', amount: rentPaid + rentStartupCosts },
+		{
+			label: '房贷利息、提前还本手续费及持有费用',
+			amount: -(interestPaid + prepaymentFees + ownerCostPaid)
+		}
+	]
+	if (holdExtraNet !== 0 || sellExtraNet !== 0) {
+		gainFactors.push({ label: '额外收支差', amount: sellExtraNet - holdExtraNet })
+	}
+	gainFactors.push({
+		label: '资金收益及占用成本差',
+		amount: holdInvestmentEffect - sellInvestmentEffect
+	})
 	const priceScenarios = [-10, -5, 0, 5, 10].map((changePercent) => {
 		const price = currentPrice * (1 + changePercent / 100)
 		return {
 			changePercent,
 			price,
-			advantage: holdWealthAtZero + price * (1 - laterSaleRate) - sellWealth
+			advantage: holdWealthAtZero + price * (1 - laterTerms.rate) - sellWealth
 		}
 	})
+
+	const first = mortgagePlan[0]
+	const nextMortgage = {
+		payment: first?.regularPayment ?? 0,
+		principal: first ? first.principal - first.extraPrincipal : 0,
+		interest: first?.interest ?? 0
+	}
+	const steadyPrincipal =
+		form.repaymentType === 'equal-principal' &&
+		!form.secondPrincipalWan &&
+		!form.rateChangeMonth &&
+		!form.prepayMonth
+	const monthlyMortgageDecrease =
+		steadyPrincipal && mortgagePlan.length > 1
+			? first.regularPayment - mortgagePlan[1].regularPayment
+			: 0
 
 	return {
 		ok: true,
@@ -210,12 +290,16 @@ export function compareDecision(form) {
 			currentPrice,
 			principal,
 			history: loan.history,
+			saleNowCosts,
 			sellNowFee,
 			settlementFee,
 			sellNowCash,
+			mortgagePlan,
 			nextMortgage,
 			monthlyMortgageDecrease,
-			holdMonthly: nextMortgage.payment + form.ownerMonthly,
+			nextExtraPrincipal: first?.extraPrincipal ?? 0,
+			nextPrepaymentFee: first?.fee ?? 0,
+			holdMonthly: (first?.payment ?? 0) + (first?.fee ?? 0) + form.ownerMonthly,
 			rentMonthly: form.monthlyRent,
 			deposit,
 			mortgagePaid,
@@ -223,20 +307,26 @@ export function compareDecision(form) {
 			rentPaid,
 			remainingLoan,
 			futurePrice,
+			saleLaterCosts,
 			laterSaleFee,
+			laterSettlementFee,
 			holdWealth,
 			sellWealth,
 			advantage: holdWealth - sellWealth,
 			analysis: {
 				principalRepaid: principal - remainingLoan,
 				ownerCostPaid,
+				prepaymentFees,
+				holdExtraNet,
+				sellExtraNet,
 				holdOutlay,
 				rentOutlay,
 				holdSaleProceeds,
-				// 将名义收支与期末净额对账，差额就是资金在持有期间产生的收益或占用成本。
-				holdInvestmentEffect: holdBalance + holdOutlay,
-				sellInvestmentEffect: sellWealth - sellNowCash + rentOutlay
+				holdInvestmentEffect,
+				sellInvestmentEffect,
+				gainFactors
 			},
+			liquidity: liquidity?.result() ?? null,
 			priceScenarios,
 			breakEvenPrice,
 			breakEvenChangePercent: (breakEvenPrice / currentPrice - 1) * 100,

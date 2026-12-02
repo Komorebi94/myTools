@@ -124,8 +124,37 @@
 				<HousingIcon class="chevron" name="chevron-down" :size="16" />
 			</summary>
 			<div class="field-grid group-fields">
+				<fieldset v-if="group.key === 'sale'" class="loan-mode wide-field">
+					<legend>卖房费率录入方式</legend>
+					<div class="mode-options">
+						<label
+							v-for="option in saleModes"
+							:key="option.value"
+							:class="{ selected: form.saleFeeMode === option.value }"
+						>
+							<input
+								class="sr-only"
+								type="radio"
+								name="decision-sale-fee-mode"
+								:value="option.value"
+								:checked="form.saleFeeMode === option.value"
+								@change="set('saleFeeMode', option.value)"
+							/>
+							{{ option.label }}
+						</label>
+					</div>
+					<p class="parameter-hint">
+						{{
+							form.saleFeeMode === 'itemized'
+								? '仅填卖方承担的费用。按成交价计费的填百分比，定额税费或其他固定报价填金额。只计入本组分项。'
+								: '总费率含卖方中介费、税费等，分别按当次成交价计算。'
+						}}
+					</p>
+				</fieldset>
 				<NumberField
-					v-for="field in group.fields"
+					v-for="field in group.key === 'sale' && form.saleFeeMode === 'itemized'
+						? itemizedSaleFields
+						: group.fields"
 					:id="'decision-' + field.key"
 					:key="field.key"
 					:label="field.label"
@@ -134,6 +163,15 @@
 					:signed="field.signed"
 					:model-value="form[field.key]"
 					@update:model-value="set(field.key, $event)"
+				/>
+				<NumberField
+					v-if="group.key === 'sale' && principalWan > 0"
+					id="decision-laterSettlementFee"
+					label="期末提前结清费用"
+					suffix="元"
+					hint="贷款尚未还清时，按银行期末结清报价填写。"
+					:model-value="form.laterSettlementFee"
+					@update:model-value="set('laterSettlementFee', $event)"
 				/>
 				<NumberField
 					v-if="group.key === 'sale' && !historyMode"
@@ -155,8 +193,28 @@
 						<option value="equal-principal">等额本金</option>
 					</select>
 				</label>
+				<div v-if="group.key === 'loan'" class="wide-field">
+					<DecisionMortgageOptions
+						:form="form"
+						:principal-wan="principalWan"
+						@update:form="emit('update:form', $event)"
+					/>
+				</div>
 			</div>
 		</details>
+		<details class="custom-events">
+			<summary>
+				<HousingIcon name="list" :size="17" />
+				自定义收支<span v-if="form.events.length">（{{ form.events.length }} 笔）</span>
+				<HousingIcon class="chevron" name="chevron-down" :size="16" />
+			</summary>
+			<DecisionEventsEditor
+				:events="form.events"
+				:years="form.years"
+				@update:events="set('events', $event)"
+			/>
+		</details>
+		<DecisionLiquidityInputs :form="form" @update:form="emit('update:form', $event)" />
 	</form>
 </template>
 
@@ -166,6 +224,9 @@
 	import { parseDecimal } from '@/utils/housingFormat'
 	import HousingIcon from '@/views/HousingCompare/components/HousingIcon.vue'
 	import NumberField from '@/views/HousingCompare/components/NumberField.vue'
+	import DecisionEventsEditor from './DecisionEventsEditor.vue'
+	import DecisionMortgageOptions from './DecisionMortgageOptions.vue'
+	import DecisionLiquidityInputs from './DecisionLiquidityInputs.vue'
 
 	const props = defineProps({ form: { type: Object, required: true } })
 	const emit = defineEmits(['update:form'])
@@ -187,6 +248,18 @@
 		{ key: 'monthlyRent', label: '卖房后月租', unit: '元' },
 		{ key: 'ownerMonthly', label: '每月持有成本', unit: '元' }
 	]
+	const saleModes = [
+		{ value: 'total', label: '按总费率估算' },
+		{ value: 'itemized', label: '按报价分项' }
+	]
+	const itemizedSaleFields = [
+		{ key: 'nowBrokerPercent', label: '现在卖房中介费率', unit: '%' },
+		{ key: 'laterBrokerPercent', label: '期末卖房中介费率', unit: '%' },
+		{ key: 'nowTaxPercent', label: '现在卖房税费率', unit: '%' },
+		{ key: 'laterTaxPercent', label: '期末卖房税费率', unit: '%' },
+		{ key: 'nowSaleFixed', label: '现在卖房固定费用', unit: '元' },
+		{ key: 'laterSaleFixed', label: '期末卖房固定费用', unit: '元' }
+	]
 
 	const groups = [
 		{
@@ -204,23 +277,25 @@
 			title: '卖房费用与买入价',
 			icon: 'home',
 			fields: [
-				{ key: 'saleCostPercent', label: '现在卖房费率', unit: '%' },
-				{ key: 'laterSaleCostPercent', label: '期末卖房费率', unit: '%' }
+				{ key: 'saleCostPercent', label: '现在卖房总费率', unit: '%' },
+				{ key: 'laterSaleCostPercent', label: '期末卖房总费率', unit: '%' }
 			]
 		},
 		{
 			key: 'rent',
-			title: '租房与资金收益',
+			title: '居住费用与资金收益',
 			icon: 'key',
 			fields: [
 				{ key: 'depositMonths', label: '租房押金', unit: '个月' },
+				{ key: 'rentBrokerFee', label: '租房中介费', unit: '元' },
 				{
 					key: 'moveCost',
-					label: '搬家与中介费',
+					label: '搬家等一次性费用',
 					unit: '元',
-					hint: '卖房后租房的一次性支出。'
+					hint: '若原金额含租房中介费，拆分时请扣除这部分。'
 				},
 				{ key: 'rentGrowthPercent', label: '租金年涨跌幅', unit: '%', signed: true },
+				{ key: 'ownerGrowthPercent', label: '持有费用年涨跌幅', unit: '%', signed: true },
 				{ key: 'investmentPercent', label: '资金年化收益率', unit: '%', signed: true }
 			]
 		}
@@ -363,6 +438,10 @@
 	}
 	.field-grid > :last-child:nth-child(odd) {
 		grid-column: 1 / -1;
+	}
+	.wide-field {
+		grid-column: 1 / -1;
+		min-width: 0;
 	}
 	.year-setting {
 		display: grid;

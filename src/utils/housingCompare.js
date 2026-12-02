@@ -471,16 +471,18 @@ export function mortgageSplit(loan, annualRate, loanMonths, monthIndex, type) {
 
 function equalPayment(loan, monthlyRate, months) {
 	if (months <= 0 || loan === 0) return 0
-	if (Math.abs(monthlyRate) < 1e-12) return loan / months
-	const factor = (1 + monthlyRate) ** months
-	return (loan * monthlyRate * factor) / (factor - 1)
+	if (monthlyRate === 0) return loan / months
+	// expm1 和 log1p 保留低利率时 1 - (1 + i)^(-n) 的有效位。
+	const discounted = -Math.expm1(-months * Math.log1p(monthlyRate))
+	return loan * (monthlyRate / discounted)
 }
 
 function equalRemaining(loan, monthlyRate, months, paidMonths) {
 	if (paidMonths <= 0) return loan
 	if (paidMonths >= months) return 0
-	if (Math.abs(monthlyRate) < 1e-12) return (loan * (months - paidMonths)) / months
-	const factorN = (1 + monthlyRate) ** months
-	const factorK = (1 + monthlyRate) ** paidMonths
-	return (loan * (factorN - factorK)) / (factorN - 1)
+	if (monthlyRate === 0) return (loan * (months - paidMonths)) / months
+	const logFactor = Math.log1p(monthlyRate)
+	const remainingDiscount = -Math.expm1(-(months - paidMonths) * logFactor)
+	const originalDiscount = -Math.expm1(-months * logFactor)
+	return loan * (remainingDiscount / originalDiscount)
 }
