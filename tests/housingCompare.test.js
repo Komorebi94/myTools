@@ -312,6 +312,7 @@ describe('example form', () => {
 			years: 7,
 			purchasePrice: 550_000,
 			renovationCost: 20_000,
+			ownerMonthlyCost: 100,
 			monthlyRent: 1600,
 			downPaymentRatio: 1,
 			savings: null
@@ -322,6 +323,7 @@ describe('example form', () => {
 		expect(result.purchase.loanAmount).toBe(0)
 		expect(result.mortgage.firstPayment).toBe(0)
 		expect(result.mortgage.interestPaid).toBe(0)
+		expect(result.cash.firstMonthBuyer).toBe(100)
 	})
 
 	it('loads the example on a first visit and restores saved assumptions on later visits', () => {
@@ -334,6 +336,7 @@ describe('example form', () => {
 			years: 10,
 			purchasePriceWan: 300,
 			renovationWan: 15,
+			ownerMonthly: 400,
 			monthlyRent: 6500,
 			downPaymentPercent: 30,
 			mortgagePercent: 3.5,

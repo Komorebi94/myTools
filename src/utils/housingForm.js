@@ -45,7 +45,7 @@ export function defaultForm() {
 		otherPurchaseWan: 0,
 		renovationWan: 2,
 		renovationRecoveryPercent: 0,
-		ownerMonthly: 400,
+		ownerMonthly: 100,
 		ownerCostGrowthPercent: 0,
 		buyerMonthlySaving: 0,
 		monthlyRent: 1600,
