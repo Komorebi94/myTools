@@ -53,30 +53,31 @@ describe('卖房或持有', () => {
 			currentPriceWan: 75,
 			principalWan: 60,
 			loanMonths: 200,
-			mortgagePercent: 3.05,
+			mortgagePercent: 2.6,
 			repaymentType: 'equal-payment',
 			ownerMonthly: 249,
 			monthlyRent: 2150,
+			rentGrowthPercent: 1,
 			years: 7,
 			settlementFee: 0,
 			saleCostPercent: 3
 		})
 		const result = calculate(form)
 		expect(result.sellNowCash).toBe(127_500)
-		expect(result.nextMortgage.payment).toBeCloseTo(3830.55, 2)
-		expect(result.nextMortgage.principal).toBeCloseTo(2305.55, 2)
-		expect(result.nextMortgage.interest).toBeCloseTo(1525, 2)
-		expect(result.holdMonthly).toBeCloseTo(4079.55, 2)
+		expect(result.nextMortgage.payment).toBeCloseTo(3700, 2)
+		expect(result.nextMortgage.principal).toBeCloseTo(2400, 2)
+		expect(result.nextMortgage.interest).toBeCloseTo(1300, 2)
+		expect(result.holdMonthly).toBeCloseTo(3949, 2)
 		expect(result.rentMonthly).toBe(2150)
 		expect(result.deposit).toBe(2150)
-		expect(result.remainingLoan).toBeCloseTo(384_410.39, 2)
-		expect(result.rentPaid).toBeCloseTo(191_804.51, 2)
-		expect(result.holdCash).toBeCloseTo(-360_952.64, 2)
-		expect(result.holdEquity).toBeCloseTo(365_589.61, 2)
-		expect(result.sellCash).toBeCloseTo(-62_673.41, 2)
-		expect(result.sellWealth).toBeCloseTo(-60_523.41, 2)
-		expect(result.breakEvenPrice).toBeCloseTo(684_839.62, 2)
-		expect(result.advantage).toBeCloseTo(65_160.38, 2)
+		expect(result.remainingLoan).toBeCloseTo(379_150.79, 2)
+		expect(result.rentPaid).toBeCloseTo(186_109.21, 2)
+		expect(result.holdCash).toBeCloseTo(-349_401.12, 2)
+		expect(result.holdEquity).toBeCloseTo(370_849.21, 2)
+		expect(result.sellCash).toBeCloseTo(-56_796.42, 2)
+		expect(result.sellWealth).toBeCloseTo(-54_646.42, 2)
+		expect(result.breakEvenPrice).toBeCloseTo(673_905.48, 2)
+		expect(result.advantage).toBeCloseTo(76_094.52, 2)
 		expect(result.historicalPriceChange).toBeNull()
 	})
 

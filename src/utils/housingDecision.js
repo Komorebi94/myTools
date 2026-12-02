@@ -25,7 +25,7 @@ export function defaultDecisionForm() {
 		repaidPrincipalWan: 0,
 		paidInterestWan: null,
 		loanMonths: 200,
-		mortgagePercent: 3.05,
+		mortgagePercent: 2.6,
 		repaymentType: 'equal-payment',
 		saleCostPercent: 3,
 		settlementFee: 0,
@@ -33,7 +33,7 @@ export function defaultDecisionForm() {
 		monthlyRent: 2150,
 		depositMonths: 1,
 		moveCost: 0,
-		rentGrowthPercent: 2,
+		rentGrowthPercent: 1,
 		investmentPercent: 1.5,
 		years: 7,
 		futureChangePercent: 0

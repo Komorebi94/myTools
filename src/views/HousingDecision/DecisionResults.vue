@@ -59,54 +59,6 @@
 			</div>
 		</div>
 
-		<section class="result-card next-payment" aria-labelledby="decision-mortgage-heading">
-			<div class="payment-heading">
-				<h2 id="decision-mortgage-heading">
-					<HousingIcon name="calendar" :size="21" />下期房贷月供
-				</h2>
-				<button type="button" class="edit-mortgage" @click="emit('editMortgage')">
-					{{ data.principal === 0 ? '填写房贷' : '修改房贷' }}
-					<HousingIcon name="arrow-right" :size="15" />
-				</button>
-			</div>
-			<p class="monthly-amount">
-				{{ formatNumber(data.nextMortgage.payment, 2) }} <span>元</span>
-			</p>
-			<dl class="mortgage-split">
-				<div>
-					<dt>其中本金</dt>
-					<dd>{{ formatNumber(data.nextMortgage.principal, 2) }} 元</dd>
-				</div>
-				<div>
-					<dt>其中利息</dt>
-					<dd>{{ formatNumber(data.nextMortgage.interest, 2) }} 元</dd>
-				</div>
-			</dl>
-			<p class="compare-note">
-				<template v-if="data.principal === 0">当前房贷余额为零。</template>
-				<template
-					v-else-if="
-						form.secondPrincipalWan > 0 || form.rateChangeMonth || form.prepayMonth
-					"
-				>
-					此处为下期正常本息，各期按贷款计划计算。
-				</template>
-				<template v-else-if="form.repaymentType === 'equal-payment'"
-					>等额本息，利率不变时各期月供相同。</template
-				>
-				<template v-else-if="data.monthlyMortgageDecrease > 0"
-					>等额本金，月供每期递减约
-					{{ formatNumber(data.monthlyMortgageDecrease, 2) }} 元。</template
-				>
-				<template v-if="data.nextExtraPrincipal > 0">
-					下期另有提前还本 {{ formatMoney(data.nextExtraPrincipal) }}，手续费
-					{{ formatMoney(data.nextPrepaymentFee) }}。
-				</template>
-				首月物业等持有成本另计 {{ formatNumber(form.ownerMonthly, 2) }} 元。
-			</p>
-			<DecisionLoanSchedule v-if="data.principal > 0" :plan="data.mortgagePlan" />
-		</section>
-
 		<section class="result-card" aria-labelledby="decision-scenario-heading">
 			<h2 id="decision-scenario-heading">
 				<HousingIcon name="trend" :size="21" />模拟未来房价
@@ -179,6 +131,54 @@
 				</div>
 			</dl>
 			<DecisionPriceScenarios :scenarios="data.priceScenarios" :years="form.years" />
+		</section>
+
+		<section class="result-card next-payment" aria-labelledby="decision-mortgage-heading">
+			<div class="payment-heading">
+				<h2 id="decision-mortgage-heading">
+					<HousingIcon name="calendar" :size="21" />下期房贷月供
+				</h2>
+				<button type="button" class="edit-mortgage" @click="emit('editMortgage')">
+					{{ data.principal === 0 ? '填写房贷' : '修改房贷' }}
+					<HousingIcon name="arrow-right" :size="15" />
+				</button>
+			</div>
+			<p class="monthly-amount">
+				{{ formatNumber(data.nextMortgage.payment, 2) }} <span>元</span>
+			</p>
+			<dl class="mortgage-split">
+				<div>
+					<dt>其中本金</dt>
+					<dd>{{ formatNumber(data.nextMortgage.principal, 2) }} 元</dd>
+				</div>
+				<div>
+					<dt>其中利息</dt>
+					<dd>{{ formatNumber(data.nextMortgage.interest, 2) }} 元</dd>
+				</div>
+			</dl>
+			<p class="compare-note">
+				<template v-if="data.principal === 0">当前房贷余额为零。</template>
+				<template
+					v-else-if="
+						form.secondPrincipalWan > 0 || form.rateChangeMonth || form.prepayMonth
+					"
+				>
+					此处为下期正常本息，各期按贷款计划计算。
+				</template>
+				<template v-else-if="form.repaymentType === 'equal-payment'"
+					>等额本息，利率不变时各期月供相同。</template
+				>
+				<template v-else-if="data.monthlyMortgageDecrease > 0"
+					>等额本金，月供每期递减约
+					{{ formatNumber(data.monthlyMortgageDecrease, 2) }} 元。</template
+				>
+				<template v-if="data.nextExtraPrincipal > 0">
+					下期另有提前还本 {{ formatMoney(data.nextExtraPrincipal) }}，手续费
+					{{ formatMoney(data.nextPrepaymentFee) }}。
+				</template>
+				首月物业等持有成本另计 {{ formatNumber(form.ownerMonthly, 2) }} 元。
+			</p>
+			<DecisionLoanSchedule v-if="data.principal > 0" :plan="data.mortgagePlan" />
 		</section>
 
 		<section
