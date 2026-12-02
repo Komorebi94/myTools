@@ -43,7 +43,7 @@ export function defaultForm() {
 		maintenanceFundWan: 1.5,
 		buyerAgentPercent: 1,
 		otherPurchaseWan: 0,
-		renovationWan: 15,
+		renovationWan: 2,
 		renovationRecoveryPercent: 0,
 		ownerMonthly: 400,
 		ownerCostGrowthPercent: 0,

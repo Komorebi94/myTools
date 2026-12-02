@@ -311,6 +311,7 @@ describe('example form', () => {
 		expect(input).toMatchObject({
 			years: 7,
 			purchasePrice: 550_000,
+			renovationCost: 20_000,
 			monthlyRent: 1600,
 			downPaymentRatio: 1,
 			savings: null
@@ -332,6 +333,7 @@ describe('example form', () => {
 			...defaultForm(),
 			years: 10,
 			purchasePriceWan: 300,
+			renovationWan: 15,
 			monthlyRent: 6500,
 			downPaymentPercent: 30,
 			mortgagePercent: 3.5,
