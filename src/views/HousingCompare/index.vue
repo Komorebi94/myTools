@@ -2,21 +2,23 @@
 	<main v-if="showPreview" class="housing-device-preview">
 		<div class="preview-toolbar">
 			<span>手机预览 · 390 px</span>
-			<RouterLink :to="{ name: 'HousingCompare' }">返回自适应页面</RouterLink>
+			<RouterLink :to="route.path">返回自适应页面</RouterLink>
 		</div>
-		<iframe :src="calculatorUrl" title="租房买房计算器手机预览" />
+		<iframe :src="calculatorUrl" :title="previewTitle" />
 	</main>
-	<HousingCalculator v-else />
+	<RouterView v-else />
 </template>
 
 <script setup>
 	import { computed } from 'vue'
 	import { useMediaQuery } from '@vueuse/core'
 	import { useRoute, useRouter } from 'vue-router'
-	import HousingCalculator from './HousingCalculator.vue'
+	import { resolveRouteTitle } from '@/utils/pageTitle'
 
 	const route = useRoute()
-	const calculatorUrl = useRouter().resolve({ name: 'HousingCompare' }).href
+	const router = useRouter()
+	const calculatorUrl = computed(() => router.resolve(route.path).href)
+	const previewTitle = computed(() => resolveRouteTitle(route) + '手机预览')
 	const roomForPreview = useMediaQuery('(min-width: 600px)')
 	const showPreview = computed(() => route.query.preview === 'mobile' && roomForPreview.value)
 </script>

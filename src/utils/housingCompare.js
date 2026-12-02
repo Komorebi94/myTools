@@ -437,7 +437,7 @@ function cleanDust(value) {
 	return value
 }
 
-function mortgageSplit(loan, annualRate, loanMonths, monthIndex, type) {
+export function mortgageSplit(loan, annualRate, loanMonths, monthIndex, type) {
 	const i = annualRate / 12
 	if (monthIndex < 1 || monthIndex > loanMonths) {
 		return {

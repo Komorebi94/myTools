@@ -37,8 +37,19 @@ const routes = [
 	},
 	{
 		path: '/housing',
-		name: 'HousingCompare',
-		component: HousingCompare
+		component: HousingCompare,
+		children: [
+			{
+				path: '',
+				name: 'HousingCompare',
+				component: () => import('@/views/HousingCompare/HousingCalculator.vue')
+			},
+			{
+				path: 'sell-or-hold',
+				name: 'HousingDecision',
+				component: () => import('@/views/HousingDecision/index.vue')
+			}
+		]
 	},
 	{
 		path: '/:pathMatch(.*)*',

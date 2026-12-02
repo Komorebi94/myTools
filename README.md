@@ -2,14 +2,15 @@
 
 Vue 3 + Vite 实现的跨年倒计时与生日祝福页面，支持烟花、弹幕、姓名分享与 GSAP 动画。
 
-| 页面          | 地址                                          |
-| ------------- | --------------------------------------------- |
-| 跨年倒计时    | https://komorebi94.github.io/myTools/         |
-| 生日祝福      | https://komorebi94.github.io/myTools/birthday |
-| 健身存钱罐    | https://komorebi94.github.io/myTools/fitness  |
-| LUJX 训练计划 | https://komorebi94.github.io/myTools/lujx     |
-| 复利收益计算  | https://komorebi94.github.io/myTools/return   |
-| 租房买房比较  | https://komorebi94.github.io/myTools/housing  |
+| 页面             | 地址                                                      |
+| ---------------- | --------------------------------------------------------- |
+| 跨年倒计时       | https://komorebi94.github.io/myTools/                     |
+| 生日祝福         | https://komorebi94.github.io/myTools/birthday             |
+| 健身存钱罐       | https://komorebi94.github.io/myTools/fitness              |
+| LUJX 训练计划    | https://komorebi94.github.io/myTools/lujx                 |
+| 复利收益计算     | https://komorebi94.github.io/myTools/return               |
+| 租房买房比较     | https://komorebi94.github.io/myTools/housing              |
+| 卖房还是继续持有 | https://komorebi94.github.io/myTools/housing/sell-or-hold |
 
 ## 快速开始
 
@@ -26,6 +27,7 @@ npm run dev
 - LUJX 训练：http://localhost:5173/lujx
 - 复利收益：http://localhost:5173/return
 - 租房买房比较：http://localhost:5173/housing
+- 已购房卖出与持有测算：http://localhost:5173/housing/sell-or-hold
 
 生产构建与本地预览：
 
@@ -175,6 +177,12 @@ npm run preview
 用同一笔存款比较租房和买房的期末净资产，并反解房价跌到哪里两边打平。输入保存在本机 `localStorage`，不会上传。
 
 默认示例按居住 7 年、房屋总价 55 万元、首付 100% 测算。装修费用为 2 万元，每月持有成本为 100 元，租房月租为 1600 元。贷款年利率预填 2.6%，全款时房贷利息为零。理财年化收益率为 1.5%，房价年涨跌为 0%。点「恢复示例」可回到这组数字。
+
+### 卖房还是继续持有 `/housing/sell-or-hold`
+
+从今天比较「现在卖房后租住」与「继续自住，到期卖出」。剩余房贷可以填银行账单余额，也可以用买入总价、首付和累计已还本金推算。补填已付利息后可查看累计还款总额。结果页列出下期月供的本金、利息，以及卖房净到手金额和持有到期的打平售价。房价滑块表示整个比较期相对今天的累计涨跌。参数独立保存在本机。电脑访问时加上 `?preview=mobile` 可查看手机布局。
+
+默认按市价 75 万元、剩余房贷 60 万元测算 7 年。贷款剩余 200 期，年利率 3.05%，等额本息。月租 2150 元，每月持有成本 249 元，现在和期末的卖房费率均为 3%，提前结清费为 0。点「恢复示例」可重新载入这组参数。
 
 环境变量见 [.env.example](.env.example)（`VITE_DEFAULT_TARGET`、`VITE_BASE`）。
 

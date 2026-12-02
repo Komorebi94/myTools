@@ -135,6 +135,15 @@ body.housing-page-active {
 		color: var(--muted);
 		font-size: 15px;
 	}
+	.decision-entry {
+		display: inline-flex;
+		align-items: center;
+		min-height: 32px;
+		grid-column: 1 / -1;
+		color: var(--buy);
+		font-size: 14px;
+		text-underline-offset: 3px;
+	}
 	.reset-button {
 		padding: 0 15px;
 		border: 1px solid #cfd9cb;

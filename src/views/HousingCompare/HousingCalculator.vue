@@ -35,6 +35,9 @@
 						{{ form.monthlyRent.toLocaleString('zh-CN') }} 元 · 首付
 						{{ form.downPaymentPercent }}%
 					</p>
+					<RouterLink class="decision-entry" :to="{ name: 'HousingDecision' }"
+						>已买房？算算现在卖还是继续持有 →</RouterLink
+					>
 				</div>
 				<button type="button" class="reset-button" @click="resetExample">
 					<HousingIcon name="rotate" :size="16" />恢复示例
