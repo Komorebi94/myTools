@@ -26,7 +26,6 @@ function scenario(overrides = {}) {
 		mortgagePercent: 0,
 		repaymentType: 'equal-payment',
 		saleCostPercent: 0,
-		laterSaleCostPercent: 0,
 		settlementFee: 0,
 		ownerMonthly: 0,
 		monthlyRent: 0,
@@ -60,8 +59,7 @@ describe('卖房或持有', () => {
 			monthlyRent: 2150,
 			years: 7,
 			settlementFee: 0,
-			saleCostPercent: 3,
-			laterSaleCostPercent: 3
+			saleCostPercent: 3
 		})
 		const result = calculate(form)
 		expect(result.sellNowCash).toBe(127_500)
@@ -72,8 +70,13 @@ describe('卖房或持有', () => {
 		expect(result.rentMonthly).toBe(2150)
 		expect(result.deposit).toBe(2150)
 		expect(result.remainingLoan).toBeCloseTo(384_410.39, 2)
-		expect(result.breakEvenPrice).toBeCloseTo(706_020.23, 2)
-		expect(result.advantage).toBeCloseTo(42_660.38, 2)
+		expect(result.rentPaid).toBeCloseTo(191_804.51, 2)
+		expect(result.holdCash).toBeCloseTo(-360_952.64, 2)
+		expect(result.holdEquity).toBeCloseTo(365_589.61, 2)
+		expect(result.sellCash).toBeCloseTo(-62_673.41, 2)
+		expect(result.sellWealth).toBeCloseTo(-60_523.41, 2)
+		expect(result.breakEvenPrice).toBeCloseTo(684_839.62, 2)
+		expect(result.advantage).toBeCloseTo(65_160.38, 2)
 		expect(result.historicalPriceChange).toBeNull()
 	})
 
@@ -88,13 +91,12 @@ describe('卖房或持有', () => {
 		expect(historical.breakEvenPrice).toBe(base.breakEvenPrice)
 	})
 
-	it('分别在两种售卖时点扣费，卖房净款独立于搬家费用', () => {
+	it('现在卖房扣费还贷，持有方案按期末市值扣除贷款余额', () => {
 		const result = calculate(
 			scenario({
 				principalWan: 20,
 				loanMonths: 24,
 				saleCostPercent: 3,
-				laterSaleCostPercent: 5,
 				settlementFee: 1500,
 				moveCost: 2000,
 				futureChangePercent: -10
@@ -102,11 +104,11 @@ describe('卖房或持有', () => {
 		)
 		expect(result.sellNowFee).toBe(30_000)
 		expect(result.sellNowCash).toBe(768_500)
-		expect(result.laterSaleFee).toBe(45_000)
 		expect(result.sellWealth).toBe(766_500)
 		expect(result.remainingLoan).toBeCloseTo(100_000, 6)
-		expect(result.holdWealth).toBeCloseTo(655_000, 6)
-		expect(result.advantage).toBeCloseTo(-111_500, 6)
+		expect(result.holdEquity).toBeCloseTo(800_000, 6)
+		expect(result.holdWealth).toBeCloseTo(700_000, 6)
+		expect(result.advantage).toBeCloseTo(-66_500, 6)
 	})
 
 	it('等额本金的还款到期停止，期末只扣未还本金', () => {
@@ -127,7 +129,7 @@ describe('卖房或持有', () => {
 		expect(result.mortgagePaid).toBeCloseTo(127_800, 6)
 		expect(result.remainingLoan).toBe(0)
 		expect(result.analysis.principalRepaid).toBeCloseTo(120_000, 6)
-		expect(result.analysis.holdSaleProceeds).toBe(1_000_000)
+		expect(result.holdEquity).toBe(1_000_000)
 		expect(result.analysis.holdOutlay).toBeCloseTo(127_800 + 24 * 100, 6)
 		expect(result.advantage).toBeCloseTo(-7800 - 24 * 100, 6)
 	})
@@ -205,7 +207,7 @@ describe('卖房或持有', () => {
 		expect(result.errors).toHaveLength(3)
 	})
 
-	it('按月复利、月末扣支出并在期末退回押金本金', () => {
+	it('按月复利、月末扣支出，押金本金计入资产但不计可用现金', () => {
 		const result = calculate(
 			scenario({
 				currentPriceWan: 10,
@@ -223,6 +225,7 @@ describe('卖房或持有', () => {
 			6
 		)
 		expect(result.holdWealth).toBeCloseTo(100_000 - 100 * monthlySeriesFactor, 6)
+		expect(result.sellWealth - result.sellCash).toBeCloseTo(2000, 6)
 	})
 
 	it('租金按年增长，房价涨跌按整个比较期累计', () => {
@@ -246,7 +249,6 @@ describe('卖房或持有', () => {
 			investmentPercent: 2,
 			years: 3,
 			saleCostPercent: 2,
-			laterSaleCostPercent: 4,
 			monthlyRent: 2700
 		})
 		const comparison = calculate(form)
@@ -260,7 +262,7 @@ describe('卖房或持有', () => {
 		).toBeLessThan(0)
 	})
 
-	it('区分零售价恰好打平与即使零售价也占优', () => {
+	it('区分零市值恰好打平与即使零市值也占优', () => {
 		const form = scenario({
 			currentPriceWan: 12,
 			monthlyRent: 10_000,
@@ -285,7 +287,6 @@ describe('资产明细与房价情景', () => {
 		ownerMonthly: 100,
 		monthlyRent: 1000,
 		saleCostPercent: 2,
-		laterSaleCostPercent: 4,
 		settlementFee: 800,
 		depositMonths: 2,
 		moveCost: 300,
@@ -308,13 +309,13 @@ describe('资产明细与房价情景', () => {
 				principalRepaid: 60_000,
 				ownerCostPaid: 1200,
 				holdOutlay: 61_200,
-				rentOutlay: 12_300,
-				holdSaleProceeds: 804_000
+				rentOutlay: 12_300
 			})
+			expect(result.holdEquity).toBe(840_000)
 			expect(analysis.holdInvestmentEffect).toBeCloseTo(holdEffect, 6)
 			expect(analysis.sellInvestmentEffect).toBeCloseTo(sellEffect, 6)
 			expect(result.holdWealth).toBeCloseTo(
-				analysis.holdSaleProceeds - analysis.holdOutlay + holdEffect,
+				result.holdEquity - analysis.holdOutlay + holdEffect,
 				6
 			)
 			expect(result.sellWealth).toBeCloseTo(
@@ -336,6 +337,54 @@ describe('资产明细与房价情景', () => {
 			priceScenarios
 		)
 	})
+
+	it.each([
+		[0, 3000],
+		[5, 3000],
+		[-5, -3000]
+	])(
+		'纳入家庭预算时，年化 %s%% 和每月结余 %s 元按相同时点计入双方资产',
+		(rate, monthlyBudget) => {
+			const parameters = {
+				...form,
+				investmentPercent: rate,
+				startingCashWan: 5,
+				monthlyBudget
+			}
+			const housingOnly = calculate(parameters)
+			const family = calculate({ ...parameters, showLiquidity: true })
+			const annualRate = rate / 100
+			const annuityFactor =
+				rate === 0 ? 12 : annualRate / Math.expm1(Math.log1p(annualRate) / 12)
+			const commonFinalCash = 50_000 * (1 + annualRate) + monthlyBudget * annuityFactor
+			const contributions = 50_000 + monthlyBudget * 12
+			expect(housingOnly.commonCashContributions).toBe(0)
+			expect(family.commonCashContributions).toBe(contributions)
+			expect(family.holdCash - housingOnly.holdCash).toBeCloseTo(commonFinalCash, 6)
+			expect(family.sellCash - housingOnly.sellCash).toBeCloseTo(commonFinalCash, 6)
+			expect(family.holdCash).toBeCloseTo(
+				contributions - family.analysis.holdOutlay + family.analysis.holdInvestmentEffect,
+				6
+			)
+			expect(family.sellCash).toBeCloseTo(
+				contributions +
+					family.sellNowCash -
+					family.deposit -
+					family.analysis.rentOutlay +
+					family.analysis.sellInvestmentEffect,
+				6
+			)
+			expect(family.holdWealth).toBeCloseTo(
+				family.holdCash + family.futurePrice - family.remainingLoan,
+				6
+			)
+			expect(family.sellWealth).toBeCloseTo(family.sellCash + family.deposit, 6)
+			expect(family.advantage).toBeCloseTo(family.holdWealth - family.sellWealth, 6)
+			expect(family.breakEvenPrice).toBe(housingOnly.breakEvenPrice)
+			expect(family.priceScenarios).toEqual(housingOnly.priceScenarios)
+			expect(family.analysis.gainFactors).toEqual(housingOnly.analysis.gainFactors)
+		}
+	)
 })
 
 describe('按历史购房还款推算贷款余额', () => {
@@ -474,7 +523,7 @@ describe('方案校验', () => {
 		scenario({ principalWan: 12, loanMonths: 0 }),
 		scenario({ futureChangePercent: -101 }),
 		scenario({ depositMonths: -1 }),
-		scenario({ laterSaleCostPercent: 100 }),
+		scenario({ saleCostPercent: 100 }),
 		scenario({ investmentPercent: -100 })
 	])('拒绝无效方案 %#', (form) => {
 		const result = compareDecision(form)
@@ -502,21 +551,16 @@ describe('出售及结清费用', () => {
 	const itemized = scenario({
 		saleFeeMode: 'itemized',
 		saleCostPercent: 9,
-		laterSaleCostPercent: 12,
 		nowBrokerPercent: 2,
 		nowTaxPercent: 3,
 		nowSaleFixed: 1000,
-		laterBrokerPercent: 1,
-		laterTaxPercent: 4,
-		laterSaleFixed: 2000,
 		principalWan: 12,
 		loanMonths: 24,
 		settlementFee: 100,
-		laterSettlementFee: 800,
 		futureChangePercent: -10
 	})
 
-	it('分项按各自成交价计算，固定费单计，两笔结清费在对应卖房时点扣除', () => {
+	it('现在交易的中介、税费和结清费只扣一次，持有到期按房屋净值计入资产', () => {
 		const data = calculate(itemized)
 		expect(data.saleNowCosts).toEqual({
 			total: 51_000,
@@ -524,17 +568,11 @@ describe('出售及结清费用', () => {
 			tax: 30_000,
 			fixed: 1000
 		})
-		expect(data.saleLaterCosts).toEqual({
-			total: 47_000,
-			broker: 9000,
-			tax: 36_000,
-			fixed: 2000
-		})
 		expect(data.sellNowCash).toBe(828_900)
 		expect(data.remainingLoan).toBe(60_000)
-		expect(data.analysis.holdSaleProceeds).toBe(792_200)
-		expect(data.holdWealth).toBe(732_200)
-		expect(data.breakEvenPrice).toBeCloseTo((828_900 + 120_000 + 2800) / 0.95, 6)
+		expect(data.holdEquity).toBe(840_000)
+		expect(data.holdWealth).toBe(780_000)
+		expect(data.breakEvenPrice).toBe(948_900)
 		expect(
 			calculate({ ...itemized, futureChangePercent: data.breakEvenChangePercent }).advantage
 		).toBeCloseTo(0, 6)
@@ -549,34 +587,25 @@ describe('出售及结清费用', () => {
 	it('总费率模式忽略分项固定费和佣金税率，明细显示合计', () => {
 		const data = calculate({ ...itemized, saleFeeMode: 'total' })
 		expect(data.saleNowCosts).toEqual({ total: 90_000, broker: null, tax: null, fixed: null })
-		expect(data.saleLaterCosts).toEqual({
-			total: 108_000,
-			broker: null,
-			tax: null,
-			fixed: null
-		})
 	})
 
-	it('即使售价为零仍收固定费用，贷款按时还清后不收期末结清费', () => {
-		const data = calculate(
-			scenario({
-				currentPriceWan: 12,
-				principalWan: 6,
-				loanMonths: 12,
-				monthlyRent: 10_000,
-				saleFeeMode: 'itemized',
-				laterSaleFixed: 1200,
-				laterSettlementFee: 1500,
-				futureChangePercent: -100
-			})
-		)
-		expect(data.remainingLoan).toBe(0)
-		expect(data.laterSettlementFee).toBe(0)
-		expect(data.saleLaterCosts.total).toBe(1200)
-		expect(data.advantage).toBe(-1200)
-		expect(data.breakEvenPrice).toBe(1200)
-		expect(data.holdWinsAtZero).toBe(false)
-	})
+	it.each(['total', 'itemized'])(
+		'旧版 %s 方案保留原始输入，期末出售费用不再影响测算',
+		(saleFeeMode) => {
+			const baseline = { ...itemized, saleFeeMode }
+			const saved = {
+				...baseline,
+				laterSaleCostPercent: 12,
+				laterBrokerPercent: 1,
+				laterTaxPercent: 4,
+				laterSaleFixed: 2000,
+				laterSettlementFee: 800
+			}
+			const migrated = upgradeDecisionForm(saved)
+			expect(migrated).not.toBeNull()
+			expect(calculate(migrated)).toEqual(calculate(baseline))
+		}
+	)
 })
 
 describe('额外收支与资金归因', () => {
@@ -631,7 +660,6 @@ describe('额外收支与资金归因', () => {
 			prepayMonth: 1,
 			prepayWan: 2,
 			prepayFee: 125,
-			laterSettlementFee: 500,
 			futureChangePercent: 5,
 			monthlyRent: 1000,
 			depositMonths: 2,
@@ -652,7 +680,7 @@ describe('额外收支与资金归因', () => {
 		const factors = data.analysis.gainFactors.map((factor) => factor.amount)
 		expect(factors).toHaveLength(6)
 		expect(factors[0]).toBe(50_000)
-		expect(factors[1]).toBe(-400)
+		expect(factors[1]).toBe(100)
 		expect(factors[2]).toBe(13_700)
 		expect(factors[3]).toBeCloseTo(-(data.interestPaid + 600 + 125), 6)
 		expect(factors[4]).toBe(-6100)
@@ -666,12 +694,10 @@ describe('额外收支与资金归因', () => {
 				loanMonths: 24,
 				prepayMonth: 1,
 				prepayWan: 23,
-				prepayFee: 60,
-				laterSettlementFee: 500
+				prepayFee: 60
 			})
 		)
 		expect(result.remainingLoan).toBe(0)
-		expect(result.laterSettlementFee).toBe(0)
 		expect(result.analysis.principalRepaid).toBe(240_000)
 		expect(result.analysis.holdOutlay).toBe(240_060)
 		expect(result.advantage).toBe(-60)
@@ -680,7 +706,7 @@ describe('额外收支与资金归因', () => {
 		])
 	})
 
-	it('流动资金从今天已发生的费用开始，计算期间的缺口独立于期末售房回款', () => {
+	it('流动资金从今天已发生的费用开始，房屋净值不计入可用现金', () => {
 		const form = scenario({
 			currentPriceWan: 0.1,
 			ownerMonthly: 10,
@@ -702,7 +728,7 @@ describe('额外收支与资金归因', () => {
 	it.each([
 		{ saleFeeMode: 'other' },
 		{ saleFeeMode: 'itemized', nowBrokerPercent: 50, nowTaxPercent: 50 },
-		{ saleFeeMode: 'itemized', laterSaleFixed: -1 },
+		{ saleFeeMode: 'itemized', nowSaleFixed: -1 },
 		{ rentBrokerFee: -1 },
 		{ events: null },
 		{ events: Array(25).fill(event()) },

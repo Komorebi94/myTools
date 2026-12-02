@@ -116,11 +116,12 @@
 				/>
 			</div>
 		</div>
+		<DecisionLiquidityInputs :form="form" @update:form="emit('update:form', $event)" />
 
 		<details v-for="group in visibleGroups" :key="group.key" :open="group.key === 'loan'">
 			<summary>
 				<HousingIcon :name="group.icon" :size="17" />
-				{{ group.key === 'sale' && historyMode ? '卖房费用' : group.title }}
+				{{ group.key === 'sale' && historyMode ? '现在卖房的费用' : group.title }}
 				<HousingIcon class="chevron" name="chevron-down" :size="16" />
 			</summary>
 			<div class="field-grid group-fields">
@@ -147,7 +148,7 @@
 						{{
 							form.saleFeeMode === 'itemized'
 								? '仅填卖方承担的费用。按成交价计费的填百分比，定额税费或其他固定报价填金额。只计入本组分项。'
-								: '总费率含卖方中介费、税费等，分别按当次成交价计算。'
+								: '按今天的成交价计算卖方中介费、税费等费用。'
 						}}
 					</p>
 				</fieldset>
@@ -166,12 +167,12 @@
 				/>
 				<NumberField
 					v-if="group.key === 'sale' && principalWan > 0"
-					id="decision-laterSettlementFee"
-					label="期末提前结清费用"
+					id="decision-settlementFee"
+					label="现在卖房提前结清费用"
 					suffix="元"
-					hint="贷款尚未还清时，按银行期末结清报价填写。"
-					:model-value="form.laterSettlementFee"
-					@update:model-value="set('laterSettlementFee', $event)"
+					hint="按银行对今天结清房贷的报价填写。"
+					:model-value="form.settlementFee"
+					@update:model-value="set('settlementFee', $event)"
 				/>
 				<NumberField
 					v-if="group.key === 'sale' && !historyMode"
@@ -214,7 +215,6 @@
 				@update:events="set('events', $event)"
 			/>
 		</details>
-		<DecisionLiquidityInputs :form="form" @update:form="emit('update:form', $event)" />
 	</form>
 </template>
 
@@ -254,11 +254,8 @@
 	]
 	const itemizedSaleFields = [
 		{ key: 'nowBrokerPercent', label: '现在卖房中介费率', unit: '%' },
-		{ key: 'laterBrokerPercent', label: '期末卖房中介费率', unit: '%' },
 		{ key: 'nowTaxPercent', label: '现在卖房税费率', unit: '%' },
-		{ key: 'laterTaxPercent', label: '期末卖房税费率', unit: '%' },
-		{ key: 'nowSaleFixed', label: '现在卖房固定费用', unit: '元' },
-		{ key: 'laterSaleFixed', label: '期末卖房固定费用', unit: '元' }
+		{ key: 'nowSaleFixed', label: '现在卖房固定费用', unit: '元' }
 	]
 
 	const groups = [
@@ -268,18 +265,14 @@
 			icon: 'wallet',
 			fields: [
 				{ key: 'loanMonths', label: '剩余还款期数', unit: '个月' },
-				{ key: 'mortgagePercent', label: '房贷年利率', unit: '%' },
-				{ key: 'settlementFee', label: '现在提前结清费用', unit: '元' }
+				{ key: 'mortgagePercent', label: '房贷年利率', unit: '%' }
 			]
 		},
 		{
 			key: 'sale',
-			title: '卖房费用与买入价',
+			title: '现在卖房的费用与历史买入价',
 			icon: 'home',
-			fields: [
-				{ key: 'saleCostPercent', label: '现在卖房总费率', unit: '%' },
-				{ key: 'laterSaleCostPercent', label: '期末卖房总费率', unit: '%' }
-			]
+			fields: [{ key: 'saleCostPercent', label: '现在卖房总费率', unit: '%' }]
 		},
 		{
 			key: 'rent',

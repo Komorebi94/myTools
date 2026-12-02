@@ -6,10 +6,6 @@ export function costDefaults() {
 		nowBrokerPercent: 0,
 		nowTaxPercent: 0,
 		nowSaleFixed: 0,
-		laterBrokerPercent: 0,
-		laterTaxPercent: 0,
-		laterSaleFixed: 0,
-		laterSettlementFee: 0,
 		rentBrokerFee: 0,
 		ownerGrowthPercent: 0,
 		events: []
@@ -44,7 +40,7 @@ export function validateDecisionEvent(event) {
 	return errors
 }
 
-export function validateDecisionCosts(form, principal) {
+export function validateDecisionCosts(form) {
 	const errors = []
 	const itemized = form.saleFeeMode === 'itemized'
 	if (!itemized && form.saleFeeMode !== 'total') errors.push('请选择出售费用填法')
@@ -52,33 +48,14 @@ export function validateDecisionCosts(form, principal) {
 		if (!Number.isFinite(value) || (active && (value < min || value > max)))
 			errors.push(message)
 	}
-	for (const [side, label, total] of [
-		['now', '现在', form.saleCostPercent],
-		['later', '期末', form.laterSaleCostPercent]
-	]) {
-		amount(total, 0, 30, label + '卖房总费率须在 0% 到 30% 之间', !itemized)
-		const broker = form[side + 'BrokerPercent']
-		const tax = form[side + 'TaxPercent']
-		amount(broker, 0, 100, label + '中介费率须在 0% 到 100% 之间', itemized)
-		amount(tax, 0, 100, label + '税费率须在 0% 到 100% 之间', itemized)
-		amount(
-			form[side + 'SaleFixed'],
-			0,
-			100_000_000,
-			label + '其他固定费用须在 0 到 1 亿元之间',
-			itemized
-		)
-		if (itemized && inRange(broker, 0, 100) && inRange(tax, 0, 100) && broker + tax >= 100) {
-			errors.push(label + '卖房中介费率和税费率之和须低于 100%')
-		}
+	const { nowBrokerPercent: broker, nowTaxPercent: tax } = form
+	amount(form.saleCostPercent, 0, 30, '现在卖房总费率须在 0% 到 30% 之间', !itemized)
+	amount(broker, 0, 100, '现在卖房中介费率须在 0% 到 100% 之间', itemized)
+	amount(tax, 0, 100, '现在卖房税费率须在 0% 到 100% 之间', itemized)
+	amount(form.nowSaleFixed, 0, 100_000_000, '现在卖房其他固定费用须在 0 到 1 亿元之间', itemized)
+	if (itemized && inRange(broker, 0, 100) && inRange(tax, 0, 100) && broker + tax >= 100) {
+		errors.push('现在卖房中介费率和税费率之和须低于 100%')
 	}
-	amount(
-		form.laterSettlementFee,
-		0,
-		100_000_000,
-		'期末提前结清费用须在 0 到 1 亿元之间',
-		principal > 0
-	)
 	amount(form.rentBrokerFee, 0, 10_000_000, '租房中介费须在 0 到 1000 万元之间')
 	amount(form.ownerGrowthPercent, -20, 30, '持有成本年涨跌须在 -20% 到 30% 之间')
 	if (!Array.isArray(form.events) || form.events.length > MAX_DECISION_EVENTS) {
@@ -92,27 +69,17 @@ export function validateDecisionCosts(form, principal) {
 	return errors
 }
 
-export function saleTerms(form, side) {
+export function saleCosts(price, form) {
 	if (form.saleFeeMode === 'total') {
-		const percent = side === 'now' ? form.saleCostPercent : form.laterSaleCostPercent
-		return { rate: percent / 100, fixed: 0, brokerRate: null, taxRate: null }
+		return { total: (price * form.saleCostPercent) / 100, broker: null, tax: null, fixed: null }
 	}
-	const broker = form[side + 'BrokerPercent']
-	const tax = form[side + 'TaxPercent']
+	const broker = (price * form.nowBrokerPercent) / 100
+	const tax = (price * form.nowTaxPercent) / 100
 	return {
-		rate: (broker + tax) / 100,
-		fixed: form[side + 'SaleFixed'],
-		brokerRate: broker / 100,
-		taxRate: tax / 100
-	}
-}
-
-export function saleCosts(price, terms) {
-	return {
-		total: price * terms.rate + terms.fixed,
-		broker: terms.brokerRate === null ? null : price * terms.brokerRate,
-		tax: terms.taxRate === null ? null : price * terms.taxRate,
-		fixed: terms.brokerRate === null ? null : terms.fixed
+		total: broker + tax + form.nowSaleFixed,
+		broker,
+		tax,
+		fixed: form.nowSaleFixed
 	}
 }
 

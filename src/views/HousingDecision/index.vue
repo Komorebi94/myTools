@@ -24,7 +24,8 @@
 				<div>
 					<h1>卖房还是继续持有</h1>
 					<p class="decision-description">
-						从今天算起，比较现在卖房去租住，与继续自住 {{ form.years }} 年后卖出的差额。
+						如果现在卖房去租住，或一直保留这套房自住，{{ form.years }}
+						年后各有多少净资产？
 					</p>
 				</div>
 				<button class="reset-button" type="button" @click="resetExample">
@@ -50,7 +51,8 @@
 						:data="result.data"
 						:form="form"
 						@update:future-change-percent="changeScenario"
-						@edit-mortgage="editMortgage"
+						@edit-mortgage="focusInput('decision-loan-heading')"
+						@edit-budget="focusInput('decision-include-budget')"
 					/>
 					<section v-else class="invalid-result" role="alert">
 						<HousingIcon name="info" />
@@ -66,16 +68,19 @@
 					<details class="decision-method">
 						<summary>这两种方案怎么算？</summary>
 						<p>
-							现在卖房按今天能成交的价格结算，扣除卖方承担的交易费用、剩余本金和提前结清费。租住方案再支付搬家费、租房佣金和押金，押金在比较期末退回。
+							现在卖房，按今天的成交价扣除交易费用、剩余贷款和提前结清费。用净回款支付搬家费、租房佣金和押金，随后逐月付租。期末净资产等于现金余额加可退押金。
 						</p>
 						<p>
-							继续自住，每月底支付房贷和持有成本，到期卖房时按该次成交价、费用和贷款余额结算。两边现金流以相同的理财收益率折算到期末；另可填写家庭预算，查看交易和还款期间的现金缺口。
+							保留房屋自住，每月支付房贷和持有费用。期末净资产等于现金余额加房屋净值，房屋净值按当时市值减去剩余贷款计算。
+						</p>
+						<p>
+							填入现有现金和每月扣除非住房支出后的结余，即可计入两种方案的总净资产。资金按同一收益率逐月折算，负余额计入资金占用成本。
 						</p>
 						<p>
 							购房记录用买入总价减去首付和累计已还本金，得出今天还欠银行的本金。已付利息只计入历史还款。下期月供按这笔余额、剩余期数、当前利率和还款方式估算。
 						</p>
 						<p>
-							打平售价是两种方案期末净资产相等时的成交价。比较从今天开始，过去付过的首付、本金与利息只在购房记录中汇总。
+							打平市值是使两种方案期末净资产相等的房屋市值。比较从今天开始，过去付过的首付、本金与利息只在购房记录中汇总。
 						</p>
 						<p>
 							两种住法按相同居住需求比较。租金可参考同地段、相近面积和装修的实际报价。已知的维修、续租、通勤差额及税收优惠可按发生月份添加。成交时间、未来政策与居住稳定性仍需结合实际情况判断。
@@ -158,12 +163,12 @@
 		window.scrollTo({ top: 0 })
 	}
 
-	async function editMortgage() {
+	async function focusInput(id) {
 		view.value = 'inputs'
 		await nextTick()
-		const heading = document.getElementById('decision-loan-heading')
-		heading?.focus({ preventScroll: true })
-		heading?.scrollIntoView({ block: 'start' })
+		const input = document.getElementById(id)
+		input?.focus({ preventScroll: true })
+		input?.scrollIntoView({ block: 'start' })
 	}
 </script>
 

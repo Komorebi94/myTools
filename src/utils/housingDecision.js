@@ -1,7 +1,6 @@
 import {
 	costDefaults,
 	saleCosts,
-	saleTerms,
 	scheduleDecisionEvents,
 	validateDecisionCosts
 } from './decisionCosts'
@@ -29,7 +28,6 @@ export function defaultDecisionForm() {
 		mortgagePercent: 3.05,
 		repaymentType: 'equal-payment',
 		saleCostPercent: 3,
-		laterSaleCostPercent: 3,
 		settlementFee: 0,
 		ownerMonthly: 249,
 		monthlyRent: 2150,
@@ -168,7 +166,7 @@ function validateForm(form, principal) {
 	if (!mortgageShapeOk) errors.push('贷款变更或组合贷参数格式不正确')
 	if (!errors.length && Number.isFinite(principal))
 		errors.push(...validateMortgageOptions(form, principal))
-	errors.push(...validateDecisionCosts(form, principal), ...validateLiquidity(form))
+	errors.push(...validateDecisionCosts(form), ...validateLiquidity(form))
 	return errors
 }
 
@@ -179,9 +177,7 @@ export function compareDecision(form) {
 
 	const currentPrice = wanToYuan(form.currentPriceWan)
 	const principal = loan.principal
-	const nowTerms = saleTerms(form, 'now')
-	const laterTerms = saleTerms(form, 'later')
-	const saleNowCosts = saleCosts(currentPrice, nowTerms)
+	const saleNowCosts = saleCosts(currentPrice, form)
 	const sellNowFee = saleNowCosts.total
 	const settlementFee = principal > 0 ? form.settlementFee : 0
 	const sellNowCash = currentPrice - sellNowFee - principal - settlementFee
@@ -192,7 +188,11 @@ export function compareDecision(form) {
 	const flows = scheduleDecisionEvents(form.events, months)
 	const mortgagePlan = createDecisionMortgagePlan(form, principal)
 
-	// 两边的共同存款和收入抵消；账户为负时按同一收益率计资金占用成本。
+	// 家庭现金和每月结余在两种方案中相同，单独累计，避免大额共同资产影响方案差额的精度。
+	const startingCash = form.showLiquidity ? wanToYuan(form.startingCashWan) : 0
+	const monthlyBudget = form.showLiquidity ? form.monthlyBudget : 0
+	const commonCashContributions = startingCash + monthlyBudget * months
+	let commonCash = startingCash
 	let holdExtraNet = flows.hold[0]
 	let sellExtraNet = flows.sell[0]
 	let holdBalance = -holdExtraNet
@@ -223,28 +223,29 @@ export function compareDecision(form) {
 		sellExtraNet += flows.sell[month]
 		holdBalance = holdBalance * monthlyFactor - holdExpense
 		sellBalance = sellBalance * monthlyFactor - sellExpense
+		commonCash = commonCash * monthlyFactor + monthlyBudget
 		liquidity?.advance(month, holdExpense, sellExpense)
 	}
 
 	const remainingLoan = mortgagePlan[months - 1]?.remaining ?? 0
-	const laterSettlementFee = remainingLoan > 0 ? form.laterSettlementFee : 0
-	const sellWealth = sellBalance + deposit
-	const holdWealthAtZero = holdBalance - remainingLoan - laterSettlementFee - laterTerms.fixed
 	const futurePrice = currentPrice * (1 + form.futureChangePercent / 100)
-	const saleLaterCosts = saleCosts(futurePrice, laterTerms)
-	const laterSaleFee = saleLaterCosts.total
-	const holdSaleProceeds = futurePrice - laterSaleFee - remainingLoan - laterSettlementFee
-	const holdWealth = holdBalance + holdSaleProceeds
-	const breakEvenPrice = Math.max(0, (sellWealth - holdWealthAtZero) / (1 - laterTerms.rate))
+	const holdEquity = futurePrice - remainingLoan
+	const holdCash = commonCash + holdBalance
+	const sellCash = commonCash + sellBalance
+	const holdWealth = holdCash + holdEquity
+	const sellWealth = sellCash + deposit
+	const equalWealthPrice = remainingLoan + (sellBalance + deposit - holdBalance)
+	const breakEvenPrice = Math.max(0, equalWealthPrice)
 	const holdOutlay = mortgagePaid + prepaymentFees + ownerCostPaid + holdExtraNet
 	const rentOutlay = rentPaid + rentStartupCosts + sellExtraNet
 	const holdInvestmentEffect = holdBalance + holdOutlay
-	const sellInvestmentEffect = sellWealth - sellNowCash + rentOutlay
+	const sellInvestmentEffect = sellBalance + deposit - sellNowCash + rentOutlay
+	const commonInvestmentEffect = commonCash - commonCashContributions
 	const gainFactors = [
 		{ label: '房价涨跌', amount: futurePrice - currentPrice },
 		{
-			label: '卖房及结清费用差',
-			amount: sellNowFee + settlementFee - laterSaleFee - laterSettlementFee
+			label: '持有省下的卖房及结清费用',
+			amount: sellNowFee + settlementFee
 		},
 		{ label: '省下的租金及租住一次性费用', amount: rentPaid + rentStartupCosts },
 		{
@@ -264,7 +265,7 @@ export function compareDecision(form) {
 		return {
 			changePercent,
 			price,
-			advantage: holdWealthAtZero + price * (1 - laterTerms.rate) - sellWealth
+			advantage: price - equalWealthPrice
 		}
 	})
 
@@ -307,12 +308,13 @@ export function compareDecision(form) {
 			rentPaid,
 			remainingLoan,
 			futurePrice,
-			saleLaterCosts,
-			laterSaleFee,
-			laterSettlementFee,
+			holdEquity,
+			holdCash,
+			sellCash,
+			commonCashContributions,
 			holdWealth,
 			sellWealth,
-			advantage: holdWealth - sellWealth,
+			advantage: futurePrice - equalWealthPrice,
 			analysis: {
 				principalRepaid: principal - remainingLoan,
 				ownerCostPaid,
@@ -321,16 +323,15 @@ export function compareDecision(form) {
 				sellExtraNet,
 				holdOutlay,
 				rentOutlay,
-				holdSaleProceeds,
-				holdInvestmentEffect,
-				sellInvestmentEffect,
+				holdInvestmentEffect: holdInvestmentEffect + commonInvestmentEffect,
+				sellInvestmentEffect: sellInvestmentEffect + commonInvestmentEffect,
 				gainFactors
 			},
 			liquidity: liquidity?.result() ?? null,
 			priceScenarios,
 			breakEvenPrice,
 			breakEvenChangePercent: (breakEvenPrice / currentPrice - 1) * 100,
-			holdWinsAtZero: holdWealthAtZero - sellWealth > 1e-6,
+			holdWinsAtZero: equalWealthPrice < -1e-6,
 			historicalPriceChange:
 				form.originalPriceWan > 0 ? currentPrice - wanToYuan(form.originalPriceWan) : null
 		}

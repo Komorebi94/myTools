@@ -1,6 +1,6 @@
 <template>
 	<details class="price-scenarios">
-		<summary>对比 {{ years }} 年后不同售价</summary>
+		<summary>对比 {{ years }} 年后的不同房屋市值</summary>
 		<table>
 			<caption class="sr-only">
 				不同房价下，两种方案的期末净资产差额
@@ -8,8 +8,8 @@
 			<thead>
 				<tr>
 					<th scope="col">较今天</th>
-					<th scope="col">期末售价</th>
-					<th scope="col">哪种方案多多少</th>
+					<th scope="col">期末房屋市值</th>
+					<th scope="col">期末净资产差额</th>
 				</tr>
 			</thead>
 			<tbody>

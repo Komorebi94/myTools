@@ -2,42 +2,56 @@
 	<section class="decision-results" aria-label="持有与卖房测算结果">
 		<div class="result-banner">
 			<img src="../HousingCompare/residences.webp" alt="" width="720" height="480" />
+			<div class="result-intro">
+				<h2>
+					{{ form.years }} 年后的{{ form.showLiquidity ? '总净资产' : '住房相关净资产' }}
+				</h2>
+				<p v-if="form.showLiquidity">两种方案均已计入现有现金和每月结余。</p>
+				<p v-else>
+					现有现金和每月结余暂按 0 元计算。<button
+						type="button"
+						@click="emit('editBudget')"
+					>
+						填写家庭预算</button
+					>可查看总净资产。
+				</p>
+			</div>
 			<div class="hero-metrics">
 				<div class="hero-metric">
-					<h2>
-						<HousingIcon name="wallet" :size="17" />{{
-							data.sellNowCash < 0 ? '现在卖房需补足' : '现在卖房净到手'
-						}}
-					</h2>
-					<p class="metric-value">{{ formatMoney(Math.abs(data.sellNowCash)) }}</p>
+					<h3><HousingIcon name="key" :size="17" />现在卖房，租住 {{ form.years }} 年</h3>
+					<p class="metric-value">{{ formatMoney(data.sellWealth) }}</p>
 					<p class="metric-hint">
-						当前剩余贷款本金 <strong>{{ formatMoney(data.principal) }}</strong>
+						{{ data.sellNowCash < 0 ? '现在卖房需补足' : '现在卖房净到手' }}
+						<strong>{{ formatMoney(Math.abs(data.sellNowCash)) }}</strong>
+					</p>
+					<p class="metric-hint">
+						累计租金 <strong>{{ formatMoney(data.rentPaid) }}</strong>
 					</p>
 				</div>
-				<div class="hero-metric threshold">
-					<h2>
-						<HousingIcon name="scale" :size="17" />{{ form.years }} 年后{{
-							data.holdWinsAtZero ? '最低所需售价' : '打平售价'
-						}}
-					</h2>
-					<p class="metric-value">{{ formatMoney(data.breakEvenPrice) }}</p>
-					<p v-if="data.holdWinsAtZero" class="metric-hint">
-						房价降至零，持有方案仍有优势
+				<div class="hero-metric">
+					<h3>
+						<HousingIcon name="home" :size="17" />保留房屋，自住 {{ form.years }} 年
+					</h3>
+					<p class="metric-value">{{ formatMoney(data.holdWealth) }}</p>
+					<p class="metric-hint">
+						期末现金 <strong>{{ formatMoney(data.holdCash) }}</strong>
 					</p>
-					<p v-else class="metric-hint">
-						相对当前售价 {{ signedPercent(data.breakEvenChangePercent) }}
+					<p class="metric-hint">
+						房屋净值 <strong>{{ formatMoney(data.holdEquity) }}</strong>
 					</p>
 				</div>
 			</div>
 			<div class="banner-reading">
-				<p v-if="Math.abs(data.advantage) < 1">
-					{{ form.years }} 年后，两边净资产相差不到 1 元。
-				</p>
-				<p v-else>
-					按当前房价情景，{{ form.years }} 年后{{
-						data.advantage > 0 ? '持有自住' : '卖房转租'
-					}}的净资产多 <strong>{{ formatMoney(Math.abs(data.advantage)) }}</strong
-					>。
+				<p>
+					<template v-if="Math.abs(data.advantage) < 1"
+						>两种方案的期末净资产相差不到 1 元。</template
+					>
+					<template v-else>
+						按当前房价情景，{{
+							data.advantage > 0 ? '保留房屋自住' : '现在卖房转租'
+						}}的期末净资产多 <strong>{{ formatMoney(Math.abs(data.advantage)) }}</strong
+						>。
+					</template>
 				</p>
 				<a href="#decision-comparison-heading"
 					>查看详细对比 <HousingIcon name="arrow-right" :size="15"
@@ -142,16 +156,21 @@
 			<div class="range-scale" aria-hidden="true">
 				<span>−100%</span><span>0%</span><span>+100%</span>
 			</div>
-			<p v-if="showThreshold" class="threshold-legend">
-				<span aria-hidden="true"></span>打平点
-				{{ signedPercent(data.breakEvenChangePercent) }}
+			<p v-if="data.holdWinsAtZero" class="threshold-legend">
+				即使期末房屋市值降到零，继续持有的净资产仍较高。
+			</p>
+			<p v-else class="threshold-legend">
+				<span v-if="showThreshold" aria-hidden="true"></span>
+				{{ form.years }} 年后，两种方案净资产相等时的房屋市值为
+				{{ formatMoney(data.breakEvenPrice) }}（较今天
+				{{ signedPercent(data.breakEvenChangePercent) }}）。
 			</p>
 			<p id="decision-slider-hint" class="sr-only">
 				使用加减按钮或方向键可微调 0.1 个百分点。
 			</p>
 			<dl class="scenario-projection">
 				<div>
-					<dt>预期期末售价</dt>
+					<dt>期末房屋市值</dt>
 					<dd>{{ formatMoney(data.futurePrice) }}</dd>
 				</div>
 				<div>
@@ -251,20 +270,20 @@
 							<dd>{{ formatMoney(data.analysis.sellExtraNet) }}</dd>
 						</div>
 						<div>
-							<dt>暂付押金（期末退回）</dt>
+							<dt>可退租房押金</dt>
 							<dd>{{ formatMoney(data.deposit) }}</dd>
 						</div>
 					</dl>
 				</div>
 			</div>
 			<p class="compare-note">
-				累计支出包含实际支付的月供。还本会减少卖房时须清偿的贷款，利息才是借款成本。押金只在租期内占用资金。
+				月供中的本金用于减少房贷余额，利息计入借款成本。押金在租期内占用现金，期末按可收回金额计入资产。
 			</p>
 
 			<h3 class="analysis-heading">期末净资产如何得出</h3>
 			<table class="settlement-table">
 				<caption class="sr-only">
-					卖房回款减去支出，加上资金收益或占用成本，得到两种方案的期末净资产
+					持有方案合计期末现金与房屋净值，转租方案合计期末现金与可退押金
 				</caption>
 				<thead>
 					<tr>
@@ -274,12 +293,15 @@
 					</tr>
 				</thead>
 				<tbody>
+					<tr v-if="form.showLiquidity">
+						<th scope="row">期初现金及累计家庭结余</th>
+						<td>{{ formatMoney(data.commonCashContributions) }}</td>
+						<td>{{ formatMoney(data.commonCashContributions) }}</td>
+					</tr>
 					<tr>
-						<th scope="row">卖房净回款</th>
-						<td>
-							{{ formatMoney(data.analysis.holdSaleProceeds) }}<small>期末卖出</small>
-						</td>
-						<td>{{ formatMoney(data.sellNowCash) }}<small>现在卖出</small></td>
+						<th scope="row">现在卖房净回款</th>
+						<td>0 元</td>
+						<td>{{ formatMoney(data.sellNowCash) }}</td>
 					</tr>
 					<tr>
 						<th scope="row">扣除累计净支出</th>
@@ -291,6 +313,26 @@
 						<td>{{ formatSignedMoney(data.analysis.holdInvestmentEffect) }}</td>
 						<td>{{ formatSignedMoney(data.analysis.sellInvestmentEffect) }}</td>
 					</tr>
+					<tr v-if="data.deposit > 0">
+						<th scope="row">扣除租房押金占款</th>
+						<td>0 元</td>
+						<td>{{ formatMoney(-data.deposit) }}</td>
+					</tr>
+					<tr>
+						<th scope="row">期末现金</th>
+						<td>{{ formatMoney(data.holdCash) }}</td>
+						<td>{{ formatMoney(data.sellCash) }}</td>
+					</tr>
+					<tr>
+						<th scope="row">加上房屋净值</th>
+						<td>{{ formatMoney(data.holdEquity) }}</td>
+						<td>0 元</td>
+					</tr>
+					<tr v-if="data.deposit > 0">
+						<th scope="row">加上可退租房押金</th>
+						<td>0 元</td>
+						<td>{{ formatMoney(data.deposit) }}</td>
+					</tr>
 					<tr class="total-row">
 						<th scope="row">期末净资产</th>
 						<td>{{ formatMoney(data.holdWealth) }}</td>
@@ -299,9 +341,8 @@
 				</tbody>
 			</table>
 			<p class="compare-note">
-				卖房净回款已扣交易费用和当时的贷款余额。每月资金余额按年化
-				{{ form.investmentPercent }}%
-				折算，余额为负时计入资金占用影响。两边相同的工资收入与原有存款已从比较中抵消。
+				持有自住的房屋净值等于期末市值减去剩余房贷。转租方案的卖房净回款在今天到账。现金按年化
+				{{ form.investmentPercent }}% 逐月折算，余额为负时按同一利率计算资金占用成本。
 			</p>
 			<h3 class="analysis-heading">两种方案的差额来自哪里</h3>
 			<p class="compare-note">
@@ -344,41 +385,38 @@
 				</div>
 			</dl>
 			<p class="compare-note">
-				按今天可用资金和每月实际结余核对，计入成交、押金和额外收支。最低余额取期末卖房、退押金之前；现金按面值计算。
+				按今天可用资金和每月结余逐月核对，计入住房支出及额外收支。最低可用现金按面值计算，已扣除租期内占用的押金。
 			</p>
 		</section>
 
 		<details class="result-card sale-breakdown">
 			<summary>
 				<HousingIcon name="list" :size="18" />
-				现在与期末卖房的结算明细
+				现在卖房的结算明细
 				<HousingIcon name="chevron-down" :size="16" class="breakdown-chevron" />
 			</summary>
 			<table class="settlement-table">
 				<caption class="sr-only">
-					卖方在两个成交时点的扣款明细，单位为人民币
+					现在卖房的回款和扣款明细
 				</caption>
 				<thead>
 					<tr>
 						<th scope="col">结算项目</th>
-						<th scope="col">现在卖</th>
-						<th scope="col">{{ form.years }} 年后卖</th>
+						<th scope="col">金额</th>
 					</tr>
 				</thead>
 				<tbody>
 					<tr v-for="line in saleLines" :key="line.label">
 						<th scope="row">{{ line.label }}</th>
-						<td>{{ formatMoney(line.now) }}</td>
-						<td>{{ formatMoney(line.later) }}</td>
+						<td>{{ formatMoney(line.amount) }}</td>
 					</tr>
 					<tr class="total-row">
 						<th scope="row">净到手</th>
 						<td>{{ formatMoney(data.sellNowCash) }}</td>
-						<td>{{ formatMoney(data.analysis.holdSaleProceeds) }}</td>
 					</tr>
 				</tbody>
 			</table>
-			<p class="compare-note">两列分别在各自成交时点结算。净到手为负时需要自筹补款。</p>
+			<p v-if="data.sellNowCash < 0" class="compare-note">净到手为负，卖房时需补足差额。</p>
 		</details>
 
 		<section
@@ -473,7 +511,7 @@
 		form: { type: Object, required: true },
 		data: { type: Object, required: true }
 	})
-	const emit = defineEmits(['update:futureChangePercent', 'editMortgage'])
+	const emit = defineEmits(['update:futureChangePercent', 'editMortgage', 'editBudget'])
 
 	const showThreshold = computed(
 		() =>
@@ -492,32 +530,28 @@
 		const { holdWinsAtZero, futurePrice, breakEvenPrice } = props.data
 		if (holdWinsAtZero) return '即使期末房价降到零，持有方案的净资产仍较高。'
 		const gap = futurePrice - breakEvenPrice
-		if (Math.abs(gap) < 1) return '预期售价与打平价相差不到 1 元。'
-		return `在当前情景下，期末售价比打平价${gap > 0 ? '高' : '低'} ${formatMoney(Math.abs(gap))}。`
+		if (Math.abs(gap) < 1) return '预计期末房屋市值与打平市值相差不到 1 元。'
+		return `预计期末房屋市值比打平市值${gap > 0 ? '高' : '低'} ${formatMoney(Math.abs(gap))}。`
 	})
 	const cashAccounts = computed(() => [
 		{ label: '持有自住', result: props.data.liquidity.hold },
 		{ label: '卖房转租', result: props.data.liquidity.sell }
 	])
 	const saleLines = computed(() => {
-		const { saleNowCosts: now, saleLaterCosts: later } = props.data
+		const { saleNowCosts, currentPrice, principal, settlementFee } = props.data
 		const costs =
 			props.form.saleFeeMode === 'itemized'
 				? [
-						{ label: '卖方中介费', now: -now.broker, later: -later.broker },
-						{ label: '卖方税费', now: -now.tax, later: -later.tax },
-						{ label: '其他固定费用', now: -now.fixed, later: -later.fixed }
+						{ label: '卖方中介费', amount: -saleNowCosts.broker },
+						{ label: '卖方税费', amount: -saleNowCosts.tax },
+						{ label: '其他固定费用', amount: -saleNowCosts.fixed }
 					]
-				: [{ label: '卖方总费用（含中介、税费）', now: -now.total, later: -later.total }]
+				: [{ label: '卖方总费用（含中介、税费）', amount: -saleNowCosts.total }]
 		return [
-			{ label: '预计成交价', now: props.data.currentPrice, later: props.data.futurePrice },
+			{ label: '预计成交价', amount: currentPrice },
 			...costs,
-			{ label: '贷款剩余本金', now: -props.data.principal, later: -props.data.remainingLoan },
-			{
-				label: '提前结清费',
-				now: -props.data.settlementFee,
-				later: -props.data.laterSettlementFee
-			}
+			{ label: '贷款剩余本金', amount: -principal },
+			{ label: '提前结清费', amount: -settlementFee }
 		]
 	})
 
@@ -568,10 +602,35 @@
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 24px;
 		width: 82%;
-		padding: 27px 24px;
+		padding: 18px 24px 24px;
 	}
 
-	.hero-metric h2,
+	.result-intro {
+		padding: 22px 24px 0;
+	}
+
+	.result-intro h2 {
+		font-size: 19px;
+	}
+
+	.result-intro p {
+		margin-top: 4px;
+		color: #d5e4d5;
+		font-size: 13px;
+	}
+
+	.result-intro button {
+		border: 0;
+		padding: 5px 2px;
+		background: transparent;
+		color: #e5f5b7;
+		font: inherit;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		cursor: pointer;
+	}
+
+	.hero-metric h3,
 	.result-card h2 {
 		display: flex;
 		align-items: center;
@@ -579,7 +638,7 @@
 		line-height: 1.4;
 	}
 
-	.hero-metric h2 {
+	.hero-metric h3 {
 		font-size: 14px;
 		font-weight: 550;
 		color: #e4eee1;
@@ -592,10 +651,6 @@
 		font-weight: 650;
 		letter-spacing: -0.035em;
 		overflow-wrap: anywhere;
-	}
-
-	.threshold .metric-value {
-		color: #e5f5b7;
 	}
 
 	.metric-hint {
@@ -984,12 +1039,6 @@
 		padding-left: 10px;
 		font-size: 12px;
 	}
-	.settlement-table small {
-		display: block;
-		color: #52685b;
-		font-weight: 400;
-		font-size: 12px;
-	}
 	.total-row {
 		background: #f0f5ed;
 	}
@@ -1071,7 +1120,11 @@
 			max-width: 78%;
 		}
 
-		.threshold {
+		.result-intro {
+			padding: 20px 20px 0;
+		}
+
+		.hero-metric + .hero-metric {
 			padding-top: 12px;
 			border-top: 1px solid #537565;
 		}
