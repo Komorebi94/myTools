@@ -6,7 +6,7 @@ export const ROUTE_TITLES = {
 	FitnessDiscipline: '笑笑的存钱罐',
 	LujxPlan: 'LUJX 训练计划',
 	ReturnCalculator: '复利收益计算器',
-	HousingCompare: '租房买房比较器'
+	HousingCompare: '租房买房计算器'
 }
 
 export const FITNESS_TAB_TITLES = {

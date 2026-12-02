@@ -1,5 +1,5 @@
 <template>
-	<div class="chips" role="group" :aria-label="label">
+	<div class="parameter-chips" role="group" :aria-label="label">
 		<button
 			v-for="option in options"
 			:key="option"

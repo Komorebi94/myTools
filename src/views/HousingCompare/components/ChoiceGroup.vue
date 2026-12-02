@@ -1,31 +1,32 @@
 <template>
-	<fieldset class="choices">
+	<fieldset class="parameter-choice">
 		<legend>{{ legend }}</legend>
-		<div class="choice-grid">
+		<div class="parameter-switch">
 			<label
 				v-for="option in options"
 				:key="option.value"
-				class="choice"
-				:class="{ 'is-on': modelValue === option.value }"
+				:class="{ 'is-selected': modelValue === option.value }"
 			>
 				<input
+					class="sr-only"
 					type="radio"
 					:name="name"
 					:value="option.value"
 					:checked="modelValue === option.value"
+					:aria-describedby="name + '-hint'"
 					@change="emit('update:modelValue', option.value)"
 				/>
-				<span>
-					<span class="choice-label">{{ option.label }}</span>
-					<span v-if="option.hint" class="choice-hint">{{ option.hint }}</span>
-				</span>
+				{{ option.label }}
 			</label>
 		</div>
+		<p :id="name + '-hint'" class="parameter-hint">{{ selectedHint }}</p>
 	</fieldset>
 </template>
 
 <script setup>
-	defineProps({
+	import { computed } from 'vue'
+
+	const props = defineProps({
 		name: { type: String, required: true },
 		legend: { type: String, required: true },
 		modelValue: { type: String, required: true },
@@ -33,4 +34,7 @@
 	})
 
 	const emit = defineEmits(['update:modelValue'])
+	const selectedHint = computed(
+		() => props.options.find((option) => option.value === props.modelValue)?.hint
+	)
 </script>

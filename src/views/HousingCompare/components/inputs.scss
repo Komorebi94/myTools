@@ -1,0 +1,377 @@
+.housing-compare .assumptions {
+	min-width: 0;
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: 18px;
+
+	.assumptions-heading,
+	.parameter-group > summary {
+		display: flex;
+		align-items: center;
+	}
+
+	.assumptions-heading {
+		gap: 10px;
+		padding: 18px 20px;
+	}
+
+	.assumptions-heading h2 {
+		margin: 0;
+		font: inherit;
+		font-size: 19px;
+		font-weight: 700;
+		letter-spacing: -0.025em;
+	}
+
+	.assumptions-icon {
+		display: grid;
+		width: 34px;
+		height: 34px;
+		place-items: center;
+		color: var(--buy);
+		background: #e9f1e6;
+		border-radius: 10px;
+	}
+
+	.parameter-group {
+		border-top: 1px solid var(--line);
+	}
+
+	.parameter-group > summary {
+		min-height: 54px;
+		gap: 10px;
+		padding: 10px 20px;
+		font-size: 15px;
+		font-weight: 650;
+		cursor: pointer;
+		list-style: none;
+	}
+
+	.parameter-group > summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.parameter-group > summary > svg:first-child {
+		color: var(--buy);
+	}
+
+	.parameter-group > summary:hover {
+		color: var(--buy);
+	}
+
+	.group-chevron {
+		margin-left: auto;
+		color: var(--muted);
+		transition: transform 150ms ease;
+	}
+
+	.parameter-group[open] > summary .group-chevron {
+		transform: rotate(180deg);
+	}
+
+	.parameter-body {
+		display: grid;
+		gap: 20px;
+		padding: 0 20px 20px;
+	}
+
+	.year-heading {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+
+	.year-heading label,
+	.parameter-field label,
+	.parameter-choice legend {
+		color: var(--ink);
+		font-size: 13px;
+		font-weight: 550;
+		line-height: 1.45;
+	}
+
+	.year-heading .parameter-field {
+		width: 72px;
+	}
+
+	.housing-year-range {
+		--track-fill: linear-gradient(
+			to right,
+			var(--buy) var(--range-progress),
+			#e4e9e1 var(--range-progress)
+		);
+		display: block;
+		width: 100%;
+		height: 44px;
+		margin: 0;
+		border: 0;
+		appearance: none;
+		background: transparent;
+		cursor: pointer;
+		accent-color: var(--buy);
+
+		&::-webkit-slider-runnable-track {
+			height: 5px;
+			background: var(--track-fill);
+			border-radius: 99px;
+		}
+
+		&::-moz-range-track {
+			height: 5px;
+			background: var(--track-fill);
+			border-radius: 99px;
+		}
+
+		&::-webkit-slider-thumb {
+			width: 18px;
+			height: 18px;
+			margin-top: -6.5px;
+			appearance: none;
+			background: var(--buy);
+			border: 3px solid white;
+			border-radius: 50%;
+			box-shadow:
+				0 0 0 1px var(--buy),
+				0 2px 4px #20362526;
+		}
+
+		&::-moz-range-thumb {
+			box-sizing: border-box;
+			width: 18px;
+			height: 18px;
+			background: var(--buy);
+			border: 3px solid white;
+			border-radius: 50%;
+			box-shadow: 0 0 0 1px var(--buy);
+		}
+	}
+
+	.parameter-fields {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
+		gap: 14px 12px;
+	}
+
+	.parameter-field,
+	.parameter-choice {
+		min-width: 0;
+	}
+
+	.parameter-field label,
+	.parameter-choice legend {
+		display: block;
+		margin-bottom: 6px;
+	}
+
+	.parameter-control {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		min-height: 44px;
+		padding-inline: 11px;
+		border: 1px solid var(--line);
+		border-radius: 8px;
+		background: #fbfcfa;
+
+		&:focus-within {
+			border-color: var(--focus);
+			box-shadow: 0 0 0 2px #33724f20;
+		}
+
+		input {
+			flex: 1;
+			width: 0;
+			min-width: 0;
+			height: 42px;
+			padding: 0;
+			border: 0;
+			border-radius: 0;
+			outline: none;
+			color: var(--ink);
+			background: transparent;
+			font-family: inherit;
+			font-size: 16px;
+			font-variant-numeric: tabular-nums;
+			font-weight: 600;
+		}
+	}
+
+	.is-compact .parameter-control {
+		min-height: 36px;
+		padding-inline: 8px;
+		background: #f1f5ed;
+		border-color: #dbe5d5;
+
+		input {
+			height: 34px;
+			text-align: center;
+			color: var(--buy);
+		}
+	}
+
+	.parameter-unit {
+		flex: none;
+		color: var(--muted);
+		font-size: 12px;
+	}
+
+	.parameter-chips,
+	.parameter-switch {
+		display: flex;
+		gap: 5px;
+	}
+
+	.parameter-chips button,
+	.parameter-switch label {
+		display: grid;
+		flex: 1;
+		place-items: center;
+		min-width: 0;
+		min-height: 36px;
+		padding: 3px;
+		color: var(--muted);
+		font: inherit;
+		font-size: 13px;
+		font-weight: 550;
+		text-align: center;
+		cursor: pointer;
+	}
+
+	.parameter-chips button {
+		border-radius: 7px;
+		border: 1px solid var(--line);
+		background: var(--card);
+
+		&[aria-pressed='true'] {
+			color: var(--buy);
+			border-color: #8faa92;
+			background: #e9f2e7;
+			font-weight: 700;
+		}
+	}
+
+	.parameter-choice {
+		border: 0;
+		padding: 0;
+		margin: 0;
+	}
+
+	.parameter-switch {
+		gap: 2px;
+		padding: 3px;
+		border: 1px solid var(--line);
+		border-radius: 9px;
+		background: #f1f4ef;
+
+		label {
+			position: relative;
+			min-height: 34px;
+			border-radius: 6px;
+		}
+
+		label.is-selected {
+			color: var(--buy);
+			background: var(--card);
+			font-weight: 700;
+			box-shadow: 0 1px 4px #23362124;
+		}
+
+		label:focus-within {
+			outline: 2px solid var(--focus);
+			outline-offset: 2px;
+		}
+	}
+
+	.parameter-hint,
+	.parameter-error,
+	.upfront-estimate {
+		margin: 6px 0 0;
+		color: var(--muted);
+		font-size: 12px;
+		line-height: 1.6;
+	}
+
+	.parameter-error,
+	.assumptions-errors {
+		color: #983d2b;
+	}
+
+	.assumptions-errors {
+		margin: 0 20px 16px;
+		padding: 10px 12px;
+		background: #fff3eb;
+		border-radius: 8px;
+		font-size: 13px;
+
+		p {
+			font-weight: 650;
+		}
+		ul {
+			padding-inline-start: 16px;
+		}
+	}
+
+	.upfront-estimate {
+		margin: 0;
+		padding: 10px 12px;
+		background: #f1f5ed;
+		border-radius: 8px;
+	}
+
+	.growth-setting .parameter-chips {
+		margin-top: 8px;
+	}
+
+	@media (max-width: $tablet-max) {
+		.assumptions-heading {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			padding: 0;
+		}
+		.parameter-group:first-of-type {
+			border-top: 0;
+		}
+		.parameter-group > summary {
+			padding-inline: 16px;
+			font-size: 16px;
+		}
+		.parameter-body {
+			gap: 14px;
+			padding: 0 16px 16px;
+		}
+		.parameter-field label,
+		.year-heading label,
+		.parameter-choice legend {
+			font-size: 14px;
+		}
+	}
+	@media (max-width: 359px) {
+		.parameter-fields {
+			grid-template-columns: 1fr;
+		}
+	}
+	@media (max-width: $tablet-max), (pointer: coarse) {
+		.parameter-chips button,
+		.parameter-switch label {
+			min-height: 44px;
+		}
+		.is-compact .parameter-control input {
+			height: 42px;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.parameter-chips button[aria-pressed='true'],
+		.parameter-switch label.is-selected {
+			outline: 2px solid Highlight;
+		}
+		.housing-year-range {
+			appearance: auto;
+		}
+	}
+}

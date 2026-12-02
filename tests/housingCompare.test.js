@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { compareHousing, netWorthAtPropertyValue } from '../src/utils/housingCompare.js'
-import { defaultForm, parseStoredForm, toCompareInput } from '../src/utils/housingForm.js'
+import { defaultForm, loadForm, parseStoredForm, toCompareInput } from '../src/utils/housingForm.js'
 import { parseDecimal } from '../src/utils/housingFormat.js'
 import { breakEvenParagraphs } from '../src/utils/housingNarration.js'
 
@@ -304,12 +304,39 @@ describe('compareHousing', () => {
 })
 
 describe('example form', () => {
-	it('converts the starter scenario into a valid comparison', () => {
+	afterEach(() => vi.unstubAllGlobals())
+
+	it('uses the seven-year, all-cash starter scenario', () => {
 		const input = toCompareInput(defaultForm())
-		expect(input.purchasePrice).toBe(3_000_000)
-		expect(input.mortgageAnnualRate).toBeCloseTo(0.035)
-		expect(input.savings).toBeNull()
-		expect(compareHousing(input).ok).toBe(true)
+		expect(input).toMatchObject({
+			years: 7,
+			purchasePrice: 550_000,
+			monthlyRent: 1600,
+			downPaymentRatio: 1,
+			savings: null
+		})
+		expect(input.mortgageAnnualRate).toBeCloseTo(0.026, 8)
+		const result = unwrap(input)
+		expect(result.purchase.loanAmount).toBe(0)
+		expect(result.mortgage.firstPayment).toBe(0)
+		expect(result.mortgage.interestPaid).toBe(0)
+	})
+
+	it('loads the example on a first visit and restores saved assumptions on later visits', () => {
+		const getItem = vi.fn().mockReturnValue(null)
+		vi.stubGlobal('localStorage', { getItem })
+		expect(loadForm()).toEqual(defaultForm())
+
+		const saved = {
+			...defaultForm(),
+			years: 10,
+			purchasePriceWan: 300,
+			monthlyRent: 6500,
+			downPaymentPercent: 30,
+			mortgagePercent: 3.5
+		}
+		getItem.mockReturnValue(JSON.stringify(saved))
+		expect(loadForm()).toEqual(saved)
 	})
 
 	it('rejects stored values that are not a complete form', () => {

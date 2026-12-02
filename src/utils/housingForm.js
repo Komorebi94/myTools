@@ -32,12 +32,12 @@ const NUMBER_KEYS = [
 
 export function defaultForm() {
 	return {
-		years: 10,
+		years: 7,
 		exitMode: 'sell',
-		purchasePriceWan: 300,
-		downPaymentPercent: 30,
+		purchasePriceWan: 55,
+		downPaymentPercent: 100,
 		loanYears: 30,
-		mortgagePercent: 3.5,
+		mortgagePercent: 2.6,
 		repaymentType: 'equal-payment',
 		purchaseTaxPercent: 1,
 		maintenanceFundWan: 1.5,
@@ -48,7 +48,7 @@ export function defaultForm() {
 		ownerMonthly: 400,
 		ownerCostGrowthPercent: 0,
 		buyerMonthlySaving: 0,
-		monthlyRent: 6500,
+		monthlyRent: 1600,
 		rentGrowthPercent: 2,
 		depositMonths: 1,
 		renterUpfront: 0,
