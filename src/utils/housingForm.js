@@ -57,7 +57,7 @@ export function defaultForm() {
 		rentMoveYears: 0,
 		savingsMode: 'auto',
 		savingsWan: 0,
-		investmentPercent: 2,
+		investmentPercent: 1.5,
 		priceGrowthPercent: 0,
 		sellingCostPercent: 3
 	}

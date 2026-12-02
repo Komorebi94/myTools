@@ -316,6 +316,7 @@ describe('example form', () => {
 			savings: null
 		})
 		expect(input.mortgageAnnualRate).toBeCloseTo(0.026, 8)
+		expect(input.investmentAnnualRate).toBeCloseTo(0.015, 8)
 		const result = unwrap(input)
 		expect(result.purchase.loanAmount).toBe(0)
 		expect(result.mortgage.firstPayment).toBe(0)
@@ -333,7 +334,8 @@ describe('example form', () => {
 			purchasePriceWan: 300,
 			monthlyRent: 6500,
 			downPaymentPercent: 30,
-			mortgagePercent: 3.5
+			mortgagePercent: 3.5,
+			investmentPercent: 2
 		}
 		getItem.mockReturnValue(JSON.stringify(saved))
 		expect(loadForm()).toEqual(saved)
